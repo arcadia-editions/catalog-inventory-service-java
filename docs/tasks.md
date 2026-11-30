@@ -109,7 +109,7 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
 ## S3 orderCancelled (payment compensation)
 path: ... > PaymentDeclined | PaymentRetryExhausted | PaymentVoided | PaymentVoidFailed > releaseStock > StockReleased
       > cancelOrder > OrderCancelled > sendOrderCancelledNotification > end orderCancelled
-review: [ ]
+review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/reports/review-S3.md)
 
 - [x] T-14 bounded AFK releaseStock: load by orderId, RESERVED or CONFIRMED lines to RELEASED + releasedAt + releaseReason = input.reason, counters per T-06, persist, emit one StockReleased per order with its items (not one per reservation, as generated); no-op, no event, when already RELEASED
       done: claude-sonnet sonnet
@@ -183,6 +183,7 @@ review: [ ]
       tests: PlaceOrderFlowReservationExpiredIT
       blocked by: T-21
       note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
+      note: other ITs leave committed RESERVED rows (e.g. T-29 rollback case on SKU-002): the timer test must assert only on its own orderIds (review-S3)
 
 ## S5 late authorization rejected
 path: ... > PaymentAuthorized (after expiry) > confirmOrder > confirmStockReservation[StockReservationNotHeldResult]
