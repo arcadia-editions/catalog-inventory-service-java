@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.arcadiaeditions.catalog.inventory.asyncapi.provider.DefaultInventoryBackofficeEventsProducer;
+import com.arcadiaeditions.catalog.inventory.asyncapi.provider.DefaultInventoryEventsProducer;
 import com.arcadiaeditions.catalog.inventory.config.DockerComposeInitializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,9 +20,8 @@ import org.springframework.test.context.ActiveProfiles;
 /**
  * Bindings for the outbox producers and the PaymentVoidFailed consumer (T-08, ADR 0003, ADR 0004).
  *
- * <p>Commands are still TODOs, so nothing is published. The test profile loads data.sql: C-02 (ORD-002, RESERVED) is a
- * reservation a later command would publish, C-12 (ORD-012, CONFIRMED) is the order a PaymentVoidFailed message would
- * release. This checks the destinations and the Confluent serializer config the binder will use.
+ * <p>Producer binding names come from the generated producers' fields. This checks destinations and the Confluent
+ * serializer config the binder will use. It does not publish or consume a message.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
@@ -33,6 +34,12 @@ class StreamBindingsIntegrationTest {
     @Autowired
     Environment environment;
 
+    @Autowired
+    DefaultInventoryEventsProducer inventoryEventsProducer;
+
+    @Autowired
+    DefaultInventoryBackofficeEventsProducer inventoryBackofficeEventsProducer;
+
     @Test
     void bindingsUseAsyncApiAddressesConfluentAvroAndStringKeys() {
         assertEquals("payment-void-failed-event-v1", environment.getProperty("spring.cloud.function.definition"));
@@ -40,11 +47,17 @@ class StreamBindingsIntegrationTest {
         assertTrue(legacyDefinition == null || !legacyDefinition.contains("on-customer-event"));
         assertFalse(bindings.getBindings().containsKey("on-customer-event-out"));
 
-        assertProducer("on-stock-released-out", "catalog-inventory.stock-released.event.avro.v1");
         assertProducer(
-                "on-stock-reservation-confirmed-out", "catalog-inventory.stock-reservation-confirmed.event.avro.v1");
-        assertProducer("on-stock-received-out", "catalog-inventory.stock-received.event.avro.v1");
-        assertProducer("on-stock-adjusted-out", "catalog-inventory.stock-adjusted.event.avro.v1");
+                inventoryEventsProducer.onStockReleasedBindingName, "catalog-inventory.stock-released.event.avro.v1");
+        assertProducer(
+                inventoryEventsProducer.onStockReservationConfirmedBindingName,
+                "catalog-inventory.stock-reservation-confirmed.event.avro.v1");
+        assertProducer(
+                inventoryBackofficeEventsProducer.onStockReceivedBindingName,
+                "catalog-inventory.stock-received.event.avro.v1");
+        assertProducer(
+                inventoryBackofficeEventsProducer.onStockAdjustedBindingName,
+                "catalog-inventory.stock-adjusted.event.avro.v1");
 
         BindingProperties consumed = bindings.getBindings().get("payment-void-failed-event-v1-in-0");
         assertNotNull(consumed);
