@@ -261,7 +261,7 @@ review: [ ]
       test data: data.sql (SKU-001)
       tests: InventoryBackofficeServiceTest#adjustStockTest, InventoryBackofficeApiControllerTest#adjustStockTest, InventoryBackofficeApiIntegrationTest#testAdjustStock_201
       blocked by: T-01, T-03, T-04, T-08, T-25
-- [ ] T-38 mechanical AFK Test registry URL and overlay touch-ups: application-test.yml adds SCHEMA_REGISTRY_URL: http://localhost:8281 next to DATASOURCE_URL / KAFKA_BOOTSTRAP_SERVERS (ADR 0005; without it a run against an already-running test stack makes the app use the 8081 fallback while the ITs use 8281); overlay full-suite section: duration 473 s (2026-11-30, review-S5-2), receive stock fixed by T-27 (still failing only T-28 until it lands)
+- [/] T-38 mechanical AFK Test registry URL and overlay touch-ups: application-test.yml adds SCHEMA_REGISTRY_URL: http://localhost:8281 next to DATASOURCE_URL / KAFKA_BOOTSTRAP_SERVERS (ADR 0005; without it a run against an already-running test stack makes the app use the 8081 fallback while the ITs use 8281); overlay full-suite section: duration 473 s (2026-11-30, review-S5-2), receive stock fixed by T-27 (still failing only T-28 until it lands)
       fixes: .zenwave/handoff/place-order-flow/reports/review-S5-2.md (SHOULD FIX T-37, NOTE T-36 overlay)
       tests: StreamBindingsIntegrationTest
       blocked by: T-37, T-36
