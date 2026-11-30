@@ -393,4 +393,39 @@ class InventoryServiceTest {
         assertEquals("ORD-NONE", result.getNotHeld().getOrderId());
         assertTrue(producer.getOnStockReservationConfirmedCapturedMessages().isEmpty());
     }
+
+    @Test
+    void confirmStockReservationNotHeldTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+
+        var result = inventoryService.confirmStockReservation(new ConfirmStockReservationInput().setOrderId("ORD-005"));
+
+        assertEquals(ConfirmStockReservationOutcome.NOT_HELD, result.getOutcome());
+        assertNull(result.getConfirmed());
+        assertEquals("ORD-005", result.getNotHeld().getOrderId());
+        var line = stockReservationRepository.findByOrderId("ORD-005").get(0);
+        assertEquals(ReservationStatus.RELEASED, line.getStatus());
+        assertNull(line.getConfirmedAt());
+        var sku2 = context.inventoryPositionRepository().findBySku("SKU-002").orElseThrow();
+        assertEquals(97, sku2.getAvailableQuantity());
+        assertEquals(3, sku2.getReservedQuantity());
+        assertEquals(0, sku2.getSoldQuantity());
+        assertTrue(producer.getOnStockReservationConfirmedCapturedMessages().isEmpty());
+    }
+
+    @Test
+    void confirmStockReservationMixedOrderNotHeldTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+        var lines = stockReservationRepository.findByOrderId("ORD-002");
+        lines.get(0).setStatus(ReservationStatus.RELEASED);
+        stockReservationRepository.save(lines.get(0));
+
+        var result = inventoryService.confirmStockReservation(new ConfirmStockReservationInput().setOrderId("ORD-002"));
+
+        assertEquals(ConfirmStockReservationOutcome.NOT_HELD, result.getOutcome());
+        assertEquals("ORD-002", result.getNotHeld().getOrderId());
+        var after = stockReservationRepository.findByOrderId("ORD-002");
+        assertTrue(after.stream().noneMatch(r -> r.getStatus() == ReservationStatus.CONFIRMED));
+        assertTrue(producer.getOnStockReservationConfirmedCapturedMessages().isEmpty());
+    }
 }

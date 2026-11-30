@@ -221,7 +221,10 @@ public class InventoryServiceImpl implements InventoryService {
             // redelivery: no change, no event
             return confirmed(input.getOrderId(), reservations.get(0).getConfirmedAt());
         }
-        // TODO T-23: NOT_HELD when some line is not RESERVED (here the guard throws)
+        if (reservations.stream().anyMatch(r -> r.getStatus() != ReservationStatus.RESERVED)) {
+            // released (timer, payment) or mixed order: not held, no change, no event
+            return notHeld(input.getOrderId());
+        }
         reservations.forEach(StockReservationTransitions::ensureCanConfirmStockReservation);
 
         var confirmedAt = clock.instant();
