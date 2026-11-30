@@ -180,7 +180,8 @@ review: [ ]
       test data: data.sql (C-11 past deadline, C-02 before deadline)
       tests: ReservationExpiredSchedulerTest
       blocked by: T-20
-- [/] T-22 bounded AFK Flow test reservation expired (catalog side): with NO_PAYMENT the timer releases C-11 and publishes StockReleased RESERVATION_EXPIRED; with STARTED it releases nothing; C-02 is not touched before its deadline
+- [x] T-22 bounded AFK Flow test reservation expired (catalog side): with NO_PAYMENT the timer releases C-11 and publishes StockReleased RESERVATION_EXPIRED; with STARTED it releases nothing; C-02 is not touched before its deadline
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:268-297, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-344
       test data: data.sql (C-02, C-06, C-11)
       tests: PlaceOrderFlowReservationExpiredIT
@@ -193,7 +194,7 @@ path: ... > PaymentAuthorized (after expiry) > confirmOrder > confirmStockReserv
       > OrderConfirmationRejected > voidPayment > PaymentVoided > releaseStock (no-op) > end orderCancelled
 review: [ ]
 
-- [ ] T-23 bounded AFK confirmStockReservation NOT_HELD: when some line of the order is not RESERVED (released by the timer) answer NOT_HELD, no change, no event; CONFIRMED stays the redelivery answer
+- [/] T-23 bounded AFK confirmStockReservation NOT_HELD: when some line of the order is not RESERVED (released by the timer) answer NOT_HELD, no change, no event; CONFIRMED stays the redelivery answer
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:166-176, ../catalog-inventory-api/domain-model.zdl:109-129
       test data: data.sql (C-05 not held, C-01 redelivery)
       tests: InventoryServiceTest#confirmStockReservationNotHeldTest
