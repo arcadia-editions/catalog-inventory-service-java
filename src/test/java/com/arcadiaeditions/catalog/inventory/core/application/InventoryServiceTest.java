@@ -138,7 +138,102 @@ class InventoryServiceTest {
     }
 
     @Test
-    void releaseStockTest() { // TODO: implement this test
+    void releaseStockTest() {
+        var positions = context.inventoryPositionRepository();
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+
+        var result = inventoryService.releaseStock(
+                new ReleaseStockInput().setOrderId("ORD-002").setReason(StockReleaseReason.PAYMENT_DECLINED));
+
+        var now = TestClock.NOW;
+        assertEquals(2, result.size());
+        var saved = stockReservationRepository.findByOrderId("ORD-002");
+        assertEquals(2, saved.size());
+        saved.forEach(r -> {
+            assertEquals(ReservationStatus.RELEASED, r.getStatus());
+            assertEquals(now, r.getReleasedAt());
+            assertEquals(StockReleaseReason.PAYMENT_DECLINED, r.getReleaseReason());
+        });
+        var sku2 = positions.findBySku("SKU-002").orElseThrow();
+        assertEquals(97 + 2, sku2.getAvailableQuantity());
+        assertEquals(3 - 2, sku2.getReservedQuantity());
+        assertEquals(0, sku2.getSoldQuantity());
+        var sku3 = positions.findBySku("SKU-003").orElseThrow();
+        assertEquals(8 + 1, sku3.getAvailableQuantity());
+        assertEquals(1 - 1, sku3.getReservedQuantity());
+        assertEquals(1, sku3.getSoldQuantity());
+
+        var events = producer.getOnStockReleasedCapturedMessages();
+        assertEquals(1, events.size());
+        var event = (com.arcadiaeditions.catalog.inventory.events.avro.StockReleased)
+                events.get(0).getPayload();
+        assertEquals("ORD-002", event.getOrderId().toString());
+        assertEquals(
+                com.arcadiaeditions.catalog.inventory.events.avro.StockReleaseReason.PAYMENT_DECLINED,
+                event.getReason());
+        assertEquals(now.toString(), event.getReleasedAt().toString());
+        assertEquals(2, event.getItems().size());
+        assertEquals(
+                java.util.Set.of("SKU-002", "SKU-003"),
+                event.getItems().stream().map(i -> i.getSku().toString()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(
+                java.util.Set.of("RSV-002-1", "RSV-002-2"),
+                event.getItems().stream()
+                        .map(i -> i.getReservationId().toString())
+                        .collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    void releaseStockFromConfirmedTest() {
+        var positions = context.inventoryPositionRepository();
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+
+        inventoryService.releaseStock(
+                new ReleaseStockInput().setOrderId("ORD-012").setReason(StockReleaseReason.PAYMENT_VOID_FAILED));
+
+        var line = stockReservationRepository.findByOrderId("ORD-012").get(0);
+        assertEquals(ReservationStatus.RELEASED, line.getStatus());
+        assertEquals(TestClock.NOW, line.getReleasedAt());
+        assertEquals(StockReleaseReason.PAYMENT_VOID_FAILED, line.getReleaseReason());
+        var sku3 = positions.findBySku("SKU-003").orElseThrow();
+        assertEquals(8 + 1, sku3.getAvailableQuantity());
+        assertEquals(1, sku3.getReservedQuantity());
+        assertEquals(1 - 1, sku3.getSoldQuantity());
+        var events = producer.getOnStockReleasedCapturedMessages();
+        assertEquals(1, events.size());
+        var event = (com.arcadiaeditions.catalog.inventory.events.avro.StockReleased)
+                events.get(0).getPayload();
+        assertEquals("ORD-012", event.getOrderId().toString());
+        assertEquals(1, event.getItems().size());
+    }
+
+    @Test
+    void releaseStockRedeliveryTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+
+        var result = inventoryService.releaseStock(
+                new ReleaseStockInput().setOrderId("ORD-003").setReason(StockReleaseReason.PAYMENT_VOIDED));
+
+        assertEquals(1, result.size());
+        var line = stockReservationRepository.findByOrderId("ORD-003").get(0);
+        assertEquals(ReservationStatus.RELEASED, line.getStatus());
+        assertEquals(Instant.parse("2026-10-14T09:51:03Z"), line.getReleasedAt());
+        assertEquals(StockReleaseReason.PAYMENT_DECLINED, line.getReleaseReason());
+        var sku2 = context.inventoryPositionRepository().findBySku("SKU-002").orElseThrow();
+        assertEquals(97, sku2.getAvailableQuantity());
+        assertEquals(3, sku2.getReservedQuantity());
+        assertTrue(producer.getOnStockReleasedCapturedMessages().isEmpty());
+    }
+
+    @Test
+    void releaseStockUnknownOrderTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+
+        var result = inventoryService.releaseStock(
+                new ReleaseStockInput().setOrderId("ORD-NONE").setReason(StockReleaseReason.PAYMENT_DECLINED));
+
+        assertTrue(result.isEmpty());
+        assertTrue(producer.getOnStockReleasedCapturedMessages().isEmpty());
     }
 
     @Test

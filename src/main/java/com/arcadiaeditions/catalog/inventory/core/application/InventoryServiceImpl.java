@@ -126,21 +126,40 @@ public class InventoryServiceImpl implements InventoryService {
 
         log.debug("Request releaseStock: {}", input);
 
-        // TODO CUSTOM_REQUIRED: load the StockReservation(s) this transition applies to, e.g. by a correlation key in
-        // the input
-        List<StockReservation> stockReservations = List.of();
-        stockReservations.forEach(existingStockReservation -> {
-            StockReservationTransitions.ensureCanReleaseStock(existingStockReservation);
-            inventoryServiceMapper.update(existingStockReservation, input);
-            existingStockReservation.setStatus(ReservationStatus.RELEASED);
+        var reservations = stockReservationRepository.findByOrderId(input.getOrderId());
+        if (reservations.isEmpty()
+                || reservations.stream().allMatch(r -> r.getStatus() == ReservationStatus.RELEASED)) {
+            // ADR 0002: an orderId with no reservations, or already RELEASED (redelivery): no change, no event
+            return reservations;
+        }
+        reservations.forEach(StockReservationTransitions::ensureCanReleaseStock);
+
+        var releasedAt = clock.instant();
+        var positions = new ArrayList<InventoryPosition>();
+        // counters per sku (ADR 0002): from RESERVED available+q reserved-q; from CONFIRMED available+q sold-q
+        Map<String, InventoryPosition> bySku = new HashMap<>();
+        reservations.forEach(r -> {
+            var position = bySku.computeIfAbsent(
+                    r.getSku(),
+                    sku -> inventoryPositionRepository.findBySku(sku).orElseThrow());
+            position.setAvailableQuantity(position.getAvailableQuantity() + r.getQuantity());
+            if (r.getStatus() == ReservationStatus.RESERVED) {
+                position.setReservedQuantity(position.getReservedQuantity() - r.getQuantity());
+            } else {
+                position.setSoldQuantity(position.getSoldQuantity() - r.getQuantity());
+            }
+            r.setStatus(ReservationStatus.RELEASED);
+            r.setReleasedAt(releasedAt);
+            r.setReleaseReason(input.getReason());
         });
-        stockReservations = stockReservationRepository.saveAll(stockReservations);
-        // emit events
-        stockReservations.forEach(eventSource -> {
-            var stockReleased = eventsMapper.asStockReleased(eventSource);
-            eventsProducer.onStockReleased(stockReleased);
-        });
-        return stockReservations;
+        positions.addAll(bySku.values());
+        inventoryPositionRepository.saveAll(positions);
+        var saved = stockReservationRepository.saveAll(reservations);
+
+        eventsProducer.onStockReleased(
+                eventsMapper.asStockReleased(input.getOrderId(), input.getReason(), releasedAt, saved),
+                new InventoryEventsProducer.StockReleasedHeaders());
+        return saved;
     }
 
     public List<StockReservation> expireReservation(ExpireReservationInput input) {

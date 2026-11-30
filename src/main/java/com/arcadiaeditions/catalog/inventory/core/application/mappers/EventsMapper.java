@@ -20,6 +20,13 @@ public interface EventsMapper {
 
     com.arcadiaeditions.catalog.inventory.events.avro.StockReleased asStockReleased(StockReservation stockReservation);
 
+    @Mapping(target = "items", source = "reservations")
+    com.arcadiaeditions.catalog.inventory.events.avro.StockReleased asStockReleased(
+            String orderId,
+            StockReleaseReason reason,
+            java.time.Instant releasedAt,
+            java.util.List<StockReservation> reservations);
+
     com.arcadiaeditions.catalog.inventory.events.avro.StockReleaseReason asStockReleaseReason(
             StockReleaseReason stockReleaseReason);
 
