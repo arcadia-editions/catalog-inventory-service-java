@@ -36,6 +36,7 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
             stockReservationRepository(),
             inventoryPositionRepository(),
             eventsProducerInMemoryContext.inventoryEventsProducer(),
+            paymentsProcessingClient,
             clock);
     protected final InventoryBackofficeServiceImpl inventoryBackofficeService = new InventoryBackofficeServiceImpl(
             inventoryPositionRepository(), eventsProducerInMemoryContext.inventoryBackofficeEventsProducer(), clock);

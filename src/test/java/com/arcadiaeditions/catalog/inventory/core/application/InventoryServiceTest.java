@@ -237,7 +237,80 @@ class InventoryServiceTest {
     }
 
     @Test
-    void expireReservationTest() { // TODO: implement this test
+    void expireReservationTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+        var payments = context
+                .<com.arcadiaeditions.catalog.inventory.infrastructure.payments.inmemory.PaymentsProcessingClientStub>
+                        paymentsProcessingClient();
+
+        var result = inventoryService.expireReservation(new ExpireReservationInput().setOrderId("ORD-011"));
+
+        assertEquals(1, result.size());
+        var line = stockReservationRepository.findByOrderId("ORD-011").get(0);
+        assertEquals(ReservationStatus.RELEASED, line.getStatus());
+        assertEquals(StockReleaseReason.RESERVATION_EXPIRED, line.getReleaseReason());
+        assertEquals(TestClock.NOW, line.getReleasedAt());
+        var sku2 = context.inventoryPositionRepository().findBySku("SKU-002").orElseThrow();
+        assertEquals(97 + 1, sku2.getAvailableQuantity());
+        assertEquals(3 - 1, sku2.getReservedQuantity());
+        assertEquals(0, sku2.getSoldQuantity());
+        assertEquals(java.util.List.of("ORD-011"), payments.getRequestedOrderIds());
+        var events = producer.getOnStockReleasedCapturedMessages();
+        assertEquals(1, events.size());
+        var event = (com.arcadiaeditions.catalog.inventory.events.avro.StockReleased)
+                events.get(0).getPayload();
+        assertEquals("ORD-011", event.getOrderId().toString());
+        assertEquals(
+                com.arcadiaeditions.catalog.inventory.events.avro.StockReleaseReason.RESERVATION_EXPIRED,
+                event.getReason());
+        assertEquals(1, event.getItems().size());
+    }
+
+    @Test
+    void expireReservationPaymentStartedTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+        var payments = context
+                .<com.arcadiaeditions.catalog.inventory.infrastructure.payments.inmemory.PaymentsProcessingClientStub>
+                        paymentsProcessingClient();
+        payments.givenPaymentStarted("ORD-011", "AUTHORIZATION_REQUESTED");
+
+        var result = inventoryService.expireReservation(new ExpireReservationInput().setOrderId("ORD-011"));
+
+        assertEquals(1, result.size());
+        assertEquals(ReservationStatus.RESERVED, result.get(0).getStatus());
+        var line = stockReservationRepository.findByOrderId("ORD-011").get(0);
+        assertEquals(ReservationStatus.RESERVED, line.getStatus());
+        assertNull(line.getReleasedAt());
+        var sku2 = context.inventoryPositionRepository().findBySku("SKU-002").orElseThrow();
+        assertEquals(97, sku2.getAvailableQuantity());
+        assertEquals(3, sku2.getReservedQuantity());
+        assertEquals(java.util.List.of("ORD-011"), payments.getRequestedOrderIds());
+        assertTrue(producer.getOnStockReleasedCapturedMessages().isEmpty());
+    }
+
+    @Test
+    void expireReservationLateFireTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+        var payments = context
+                .<com.arcadiaeditions.catalog.inventory.infrastructure.payments.inmemory.PaymentsProcessingClientStub>
+                        paymentsProcessingClient();
+
+        // C-03 (RELEASED), C-06 (RELEASED RESERVATION_EXPIRED), C-01 (CONFIRMED), unknown order
+        for (var orderId : java.util.List.of("ORD-003", "ORD-006", "ORD-001", "ORD-NONE")) {
+            var before = stockReservationRepository.findByOrderId(orderId);
+            var result = inventoryService.expireReservation(new ExpireReservationInput().setOrderId(orderId));
+            assertTrue(result.isEmpty());
+            assertEquals(
+                    before.stream().map(StockReservation::getStatus).toList(),
+                    stockReservationRepository.findByOrderId(orderId).stream()
+                            .map(StockReservation::getStatus)
+                            .toList());
+        }
+        assertTrue(payments.getRequestedOrderIds().isEmpty());
+        assertTrue(producer.getOnStockReleasedCapturedMessages().isEmpty());
+        var sku2 = context.inventoryPositionRepository().findBySku("SKU-002").orElseThrow();
+        assertEquals(97, sku2.getAvailableQuantity());
+        assertEquals(3, sku2.getReservedQuantity());
     }
 
     @Test
