@@ -80,13 +80,13 @@ public class InventoryBackofficeApiIntegrationTest extends BaseWebTestClientTest
     public void testReceiveStock_201() {
         String requestBody = """
             {
-              "sku" : "sku-8a7002xqr1",
+              "sku" : "SKU-001",
               "quantity" : 53,
               "reason" : "reason-b2d303eng7",
               "reference" : "reference-as1"
             }
         """;
-        var sku = "";
+        var sku = "SKU-001";
 
         webTestClient
                 .method(POST)

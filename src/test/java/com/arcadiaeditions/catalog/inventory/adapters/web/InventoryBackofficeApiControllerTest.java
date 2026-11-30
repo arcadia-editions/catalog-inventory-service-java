@@ -45,10 +45,16 @@ public class InventoryBackofficeApiControllerTest {
 
     @Test
     public void receiveStockTest() {
-        String sku = null;
-        ReceiveStockInputDTO reqBody = null;
-        var response = controller.receiveStock(sku, reqBody);
+        var reqBody = new ReceiveStockInputDTO();
+        reqBody.setSku("SKU-001");
+        reqBody.setQuantity(5);
+        reqBody.setReason("restock");
+        var response = controller.receiveStock("SKU-001", reqBody);
         Assertions.assertEquals(201, response.getStatusCode().value());
+        var body = response.getBody();
+        Assertions.assertNotNull(body);
+        Assertions.assertEquals("SKU-001", body.getSku());
+        Assertions.assertEquals(14, body.getAvailableQuantity());
     }
 
     @Test

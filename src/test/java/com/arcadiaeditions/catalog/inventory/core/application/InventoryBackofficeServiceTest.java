@@ -59,7 +59,47 @@ class InventoryBackofficeServiceTest {
     }
 
     @Test
-    void receiveStockTest() { // TODO: implement this test
+    void receiveStockTest() {
+        // SKU-001 is 9/0/1 (data.sql A-02)
+        var input = new ReceiveStockInput();
+        input.setSku("SKU-001");
+        input.setQuantity(5);
+        input.setReason("restock");
+        input.setReference("PO-1");
+        var inventoryPosition = inventoryBackofficeService.receiveStock(input);
+        assertEquals("SKU-001", inventoryPosition.getSku());
+        assertEquals(14, inventoryPosition.getAvailableQuantity());
+        assertEquals(0, inventoryPosition.getReservedQuantity());
+        assertEquals(1, inventoryPosition.getSoldQuantity());
+        var saved = inventoryPositionRepository.findBySku("SKU-001").orElseThrow();
+        assertEquals(14, saved.getAvailableQuantity());
+
+        var events = context.getEventsProducerInMemoryContext()
+                .inventoryBackofficeEventsProducer()
+                .getOnStockReceivedCapturedMessages();
+        assertEquals(1, events.size());
+        var event = (com.arcadiaeditions.catalog.inventory.events.avro.StockReceived)
+                events.get(0).getPayload();
+        assertEquals("SKU-001", event.getSku().toString());
+        assertEquals(5, event.getQuantity());
+        assertEquals(14, event.getAvailableQuantity());
+        assertEquals(0, event.getReservedQuantity());
+        assertEquals(1, event.getSoldQuantity());
+        assertEquals("restock", event.getReason().toString());
+        assertEquals("PO-1", event.getReference().toString());
+        assertEquals(TestClock.NOW.toString(), event.getReceivedAt().toString());
+    }
+
+    @Test
+    void receiveStockUnknownSkuThrowsTest() {
+        var input = new ReceiveStockInput();
+        input.setSku("SKU-404");
+        input.setQuantity(5);
+        assertThrows(RuntimeException.class, () -> inventoryBackofficeService.receiveStock(input));
+        assertTrue(context.getEventsProducerInMemoryContext()
+                .inventoryBackofficeEventsProducer()
+                .getOnStockReceivedCapturedMessages()
+                .isEmpty());
     }
 
     @Test

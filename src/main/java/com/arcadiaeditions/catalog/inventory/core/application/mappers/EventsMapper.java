@@ -34,5 +34,9 @@ public interface EventsMapper {
             StockAdjustmentReason stockAdjustmentReason);
 
     com.arcadiaeditions.catalog.inventory.events.avro.StockReceived asStockReceived(
-            InventoryPosition inventoryPosition);
+            InventoryPosition inventoryPosition,
+            Integer quantity,
+            String reason,
+            String reference,
+            java.time.Instant receivedAt);
 }
