@@ -123,12 +123,13 @@ review: [ ]
       test data: data.sql (C-02)
       tests: TransactionalOutboxIntegrationTest
       blocked by: T-08, T-14
-- [/] T-15 mechanical AFK PaymentVoidFailedConsumerService: map PaymentVoidFailed.orderId to ReleaseStockInput with reason PAYMENT_VOID_FAILED (from the event type, never its free-text reason) and call releaseStock
+- [x] T-15 mechanical AFK PaymentVoidFailedConsumerService: map PaymentVoidFailed.orderId to ReleaseStockInput with reason PAYMENT_VOID_FAILED (from the event type, never its free-text reason) and call releaseStock
+      done: grok grok-4.7 (2nd attempt)
       model: ../catalog-inventory-api/domain-model.zdl:98-102, ../catalog-inventory-api/domain-model.zdl:177, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266
       test data: data.sql (C-12)
       tests: PaymentVoidFailedConsumerServiceTest
       blocked by: T-08, T-14
-- [ ] T-16 mechanical AFK Consumers for PaymentDeclined, PaymentRetryExhausted, PaymentVoided: reason PAYMENT_DECLINED, PAYMENT_RETRY_EXHAUSTED, PAYMENT_VOIDED, call releaseStock
+- [/] T-16 mechanical AFK Consumers for PaymentDeclined, PaymentRetryExhausted, PaymentVoided: reason PAYMENT_DECLINED, PAYMENT_RETRY_EXHAUSTED, PAYMENT_VOIDED, call releaseStock
       model: ../catalog-inventory-api/domain-model.zdl:174-176, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:263
       test data: data.sql (C-02, C-12)
       tests: PaymentDeclinedConsumerServiceTest, PaymentRetryExhaustedConsumerServiceTest, PaymentVoidedConsumerServiceTest
