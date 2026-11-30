@@ -192,7 +192,7 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
 ## S5 late authorization rejected
 path: ... > PaymentAuthorized (after expiry) > confirmOrder > confirmStockReservation[StockReservationNotHeldResult]
       > OrderConfirmationRejected > voidPayment > PaymentVoided > releaseStock (no-op) > end orderCancelled
-review: [/] round 2 claude-opus running (round 1 FIX: reports/review-S5.md; findings -> T-35, T-36, T-37)
+review: [x] claude-opus PASS 2026-11-30 round 2 (reports/review-S5-2.md; round 1 FIX reports/review-S5.md -> T-35, T-36, T-37)
 
 - [x] T-23 bounded AFK confirmStockReservation NOT_HELD: when some line of the order is not RESERVED (released by the timer) answer NOT_HELD, no change, no event; CONFIRMED stays the redelivery answer
       done: claude-sonnet sonnet
@@ -255,9 +255,14 @@ review: [ ]
       test data: data.sql (SKU-001)
       tests: InventoryBackofficeServiceTest#receiveStockTest, InventoryBackofficeApiControllerTest#receiveStockTest, InventoryBackofficeApiIntegrationTest#testReceiveStock_201
       blocked by: T-01, T-03, T-04, T-08, T-25
-- [ ] T-28 bounded AFK adjustStock: load by path sku, availableQuantity += quantityDelta (limit per T-25), persist, emit StockAdjusted with the counters, reason, reference and adjustedAt from the Clock
+- [/] T-28 bounded AFK adjustStock: load by path sku, availableQuantity += quantityDelta (limit per T-25), persist, emit StockAdjusted with the counters, reason, reference and adjustedAt from the Clock
       note: pass the event headers object (new ...Headers()) to the producer: the generated Default producer NPEs on null headers (found in T-11; in-memory producer hides it)
       model: ../catalog-inventory-api/domain-model.zdl:243-256, ../catalog-inventory-api/domain-model.zdl:267-268, ../catalog-inventory-api/domain-model.zdl:283-293
       test data: data.sql (SKU-001)
       tests: InventoryBackofficeServiceTest#adjustStockTest, InventoryBackofficeApiControllerTest#adjustStockTest, InventoryBackofficeApiIntegrationTest#testAdjustStock_201
       blocked by: T-01, T-03, T-04, T-08, T-25
+- [ ] T-38 mechanical AFK Test registry URL and overlay touch-ups: application-test.yml adds SCHEMA_REGISTRY_URL: http://localhost:8281 next to DATASOURCE_URL / KAFKA_BOOTSTRAP_SERVERS (ADR 0005; without it a run against an already-running test stack makes the app use the 8081 fallback while the ITs use 8281); overlay full-suite section: duration 473 s (2026-11-30, review-S5-2), receive stock fixed by T-27 (still failing only T-28 until it lands)
+      fixes: .zenwave/handoff/place-order-flow/reports/review-S5-2.md (SHOULD FIX T-37, NOTE T-36 overlay)
+      tests: StreamBindingsIntegrationTest
+      blocked by: T-37, T-36
+
