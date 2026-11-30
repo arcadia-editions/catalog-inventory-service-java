@@ -67,11 +67,17 @@ public class InventoryBackofficeServiceImpl implements InventoryBackofficeServic
 
         log.debug("Request receiveStock: {}", input);
 
-        var inventoryPosition = inventoryBackofficeServiceMapper.update(new InventoryPosition(), input);
-        // TODO: implement this method
+        // ADR 0002: an unknown sku throws
+        var inventoryPosition = inventoryPositionRepository
+                .findBySku(input.getSku())
+                .orElseThrow(() -> new IllegalStateException("InventoryPosition not found for sku " + input.getSku()));
+        inventoryPosition.setAvailableQuantity(inventoryPosition.getAvailableQuantity() + input.getQuantity());
+        inventoryPosition = inventoryPositionRepository.save(inventoryPosition);
+        var receivedAt = clock.instant();
         // emit events
-        var stockReceived = eventsMapper.asStockReceived(inventoryPosition);
-        eventsProducer.onStockReceived(stockReceived);
+        var stockReceived = eventsMapper.asStockReceived(
+                inventoryPosition, input.getQuantity(), input.getReason(), input.getReference(), receivedAt);
+        eventsProducer.onStockReceived(stockReceived, new InventoryBackofficeEventsProducer.StockReceivedHeaders());
         return inventoryPosition;
     }
 
