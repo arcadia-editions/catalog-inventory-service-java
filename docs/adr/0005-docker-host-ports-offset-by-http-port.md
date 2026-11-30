@@ -42,7 +42,7 @@ runs one stack at a time, and other services expect the defaults there.
 - These stay at the defaults: `application-default.yml`, the `SCHEMA_REGISTRY_URL` fallback in `application.yml`
   (ADR 0004).
 - For X = 0 to 9 no test port falls on 808X or 810X. Two services must not share the same X.
-- The other services adopt the same rule in their own repositories: 8101 → +100, 8103 → +300.
+- The other services adopt the same rule in their own repositories: 8101 → +100, 8103 → +300, 8104 → +400, 8105 → +500.
 
 ## Consequences
 
