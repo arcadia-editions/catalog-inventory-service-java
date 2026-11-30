@@ -9,6 +9,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.net.Socket;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -33,21 +34,38 @@ public class DockerComposeInitializer implements ApplicationContextInitializer<C
     @org.springframework.test.context.ContextConfiguration(initializers = DockerComposeInitializer.class)
     public @interface EnableDockerCompose {}
 
-    private record Service(String name, int port, String envVar, String envValueTemplate) {}
+    /** port: container port (what Testcontainers exposes); hostPort: fixed host port of docker-compose.yml. */
+    private record Service(String name, int port, int hostPort, String envVar, String envValueTemplate) {}
+
+    // host ports of the test stack: default + 100 x last digit of the HTTP port 8102 (ADR 0005)
+    private static final int POSTGRES_PORT = 5632;
+    private static final int KAFKA_PORT = 9292;
+    private static final int KAFKA_PORT_2 = 19292;
+    private static final int SCHEMA_REGISTRY_PORT = 8281;
+    private static final int ZOOKEEPER_PORT = 2381;
 
     private static final String DOCKER_COMPOSE_FILE = "./docker-compose.yml";
     private static final List<Service> SERVICES = List.of(
-            new Service("postgresql", 5432, "DATASOURCE_URL", "jdbc:postgresql://%s:%s/app"),
-            new Service("kafka", 9092, "KAFKA_BOOTSTRAP_SERVERS", "%s:%s"));
+            new Service("postgresql", 5432, POSTGRES_PORT, "DATASOURCE_URL", "jdbc:postgresql://%s:%s/app"),
+            new Service("kafka", 9092, KAFKA_PORT, "KAFKA_BOOTSTRAP_SERVERS", "%s:%s"),
+            new Service("schema-registry", 8081, SCHEMA_REGISTRY_PORT, "SCHEMA_REGISTRY_URL", "http://%s:%s"));
 
     static String HOST = DockerClientFactory.instance().dockerHostIpAddress();
-    static ComposeContainer container = new ComposeContainer(new File(DOCKER_COMPOSE_FILE)).withEnv("HOST", HOST);
+    static ComposeContainer container = new ComposeContainer(new File(DOCKER_COMPOSE_FILE))
+            .withEnv("HOST", HOST)
+            .withEnv("POSTGRES_PORT", String.valueOf(POSTGRES_PORT))
+            .withEnv("KAFKA_PORT", String.valueOf(KAFKA_PORT))
+            .withEnv("KAFKA_PORT_2", String.valueOf(KAFKA_PORT_2))
+            .withEnv("SCHEMA_REGISTRY_PORT", String.valueOf(SCHEMA_REGISTRY_PORT))
+            .withEnv("ZOOKEEPER_PORT", String.valueOf(ZOOKEEPER_PORT));
 
     static {
         for (Service service : SERVICES) {
             if ("schema-registry".equals(service.name)) {
                 container.withExposedService(
-                        service.name, service.port, Wait.forHttp("/subjects").forStatusCode(200));
+                        service.name,
+                        service.port,
+                        Wait.forHttp("/subjects").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(3)));
             } else {
                 container.withExposedService(service.name, service.port, Wait.forListeningPort());
             }
@@ -86,6 +104,10 @@ public class DockerComposeInitializer implements ApplicationContextInitializer<C
 
     private boolean isDockerComposeRunningAllServices(List<Service> services) {
         var serviceNames = services.stream().map(Service::name).toList();
+        // this service's own host ports: another project's stack must not be reused
+        if (!services.stream().allMatch(service -> isPortOpen("localhost", service.hostPort))) {
+            return false;
+        }
         return Stream.of("docker-compose", "docker-compose.exe").anyMatch(cmd -> {
             try {
                 return getDockerComposeRunningServices(cmd, "-f", DOCKER_COMPOSE_FILE, "ps", "--services")

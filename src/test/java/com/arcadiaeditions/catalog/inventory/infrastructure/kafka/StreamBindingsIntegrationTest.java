@@ -79,7 +79,10 @@ class StreamBindingsIntegrationTest {
         assertEquals(
                 "io.confluent.kafka.serializers.KafkaAvroDeserializer",
                 environment.getProperty("spring.kafka.consumer.value-deserializer"));
-        assertEquals("http://localhost:8081", environment.getProperty("spring.kafka.properties.schema.registry.url"));
+        // the registry URL exported by DockerComposeInitializer (test stack on 8281; Testcontainers maps it)
+        assertEquals(
+                environment.getProperty("SCHEMA_REGISTRY_URL", "http://localhost:8281"),
+                environment.getProperty("spring.kafka.properties.schema.registry.url"));
         assertEquals("true", environment.getProperty("spring.kafka.properties.specific.avro.reader"));
         assertNull(environment.getProperty("spring.kafka.properties.value.subject.name.strategy"));
     }
