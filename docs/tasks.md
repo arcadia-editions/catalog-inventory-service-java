@@ -63,7 +63,7 @@ review: [ ]
       test data: data.sql (C-02 for the shape of a reservation; SKU-002, SKU-003 positions)
       tests: InventoryServiceTest#reserveStockTest, InventoryApiControllerTest#reserveStockTest, InventoryApiIntegrationTest#testReserveStock_201
       blocked by: T-01, T-03, T-04, T-05, T-06, T-07
-- [ ] T-10 bounded AFK confirmStockReservation confirmed: load by orderId, every line RESERVED to CONFIRMED + confirmedAt, counters per T-06, persist, emit one StockReservationConfirmed with the items; every line already CONFIRMED answers CONFIRMED with no change and no event (redelivery)
+- [/] T-10 bounded AFK confirmStockReservation confirmed: load by orderId, every line RESERVED to CONFIRMED + confirmedAt, counters per T-06, persist, emit one StockReservationConfirmed with the items; every line already CONFIRMED answers CONFIRMED with no change and no event (redelivery)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:166-176, ../catalog-inventory-api/domain-model.zdl:93-95, ../catalog-inventory-api/domain-model.zdl:109-124, ../catalog-inventory-api/domain-model.zdl:191-194, ../catalog-inventory-api/domain-model.zdl:210-219
       test data: data.sql (C-02 confirmed, C-01 redelivery)
       tests: InventoryServiceTest#confirmStockReservationTest, InventoryApiControllerTest#confirmStockReservationTest, InventoryApiIntegrationTest#testConfirmStockReservation_201
@@ -74,7 +74,8 @@ review: [ ]
       tests: PlaceOrderFlowCompletedTest
       blocked by: T-08, T-09, T-10
 
-- [/] T-31 mechanical AFK Drop the test-only clock() accessors of InventoryServiceImpl and InventoryBackofficeServiceImpl and InventoryServiceTest#holdsTheFixedTestClock: reserveStockTest (T-09) already proves the fixed Clock through reservedAt and expiresAt
+- [x] T-31 mechanical AFK Drop the test-only clock() accessors of InventoryServiceImpl and InventoryBackofficeServiceImpl and InventoryServiceTest#holdsTheFixedTestClock: reserveStockTest (T-09) already proves the fixed Clock through reservedAt and expiresAt
+      done: grok grok-4.7
       fixes: .zenwave/handoff/place-order-flow/reports/review-S0.md (standards axis, SHOULD FIX)
       tests: InventoryServiceTest, InventoryBackofficeServiceTest
       blocked by: T-09
