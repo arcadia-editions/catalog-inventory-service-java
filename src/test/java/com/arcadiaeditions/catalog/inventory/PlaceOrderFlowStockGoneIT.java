@@ -31,8 +31,11 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * place-order-flow stockGone, catalog side (T-13): reserveStock for SKU-004 (C-13, 0 available) answers UNAVAILABLE,
- * leaves no StockReservation row and no counter change, and publishes neither StockReservationConfirmed nor
- * StockReleased for the order.
+ * leaves no StockReservation row and does not change the SKU-004 counters.
+ *
+ * <p>The Kafka assertion is only that a fresh group, reading the stock-reservation-confirmed and stock-released topics
+ * from the earliest offset, consumes no record whose value contains this orderId during the wait. The orderId is
+ * fresh, so other orders' records do not match. It does not speak for other topics.
  *
  * <p>Not transactional: fresh orderId, counters asserted as deltas.
  */
@@ -124,9 +127,9 @@ class PlaceOrderFlowStockGoneIT {
 
     private KafkaConsumer<String, Object> newConsumer() {
         Map<String, Object> props = new HashMap<>();
-        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, env.getProperty("KAFKA_BOOTSTRAP_SERVERS"));
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, env.getRequiredProperty("KAFKA_BOOTSTRAP_SERVERS"));
         props.put(ConsumerConfig.GROUP_ID_CONFIG, "t13-" + UUID.randomUUID());
-        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
+        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, KafkaAvroDeserializer.class);
         props.put("schema.registry.url", env.getProperty("SCHEMA_REGISTRY_URL", "http://localhost:8081"));
