@@ -12,7 +12,11 @@ public interface EventsMapper {
     EventsMapper INSTANCE = Mappers.getMapper(EventsMapper.class);
 
     com.arcadiaeditions.catalog.inventory.events.avro.StockAdjusted asStockAdjusted(
-            InventoryPosition inventoryPosition);
+            InventoryPosition inventoryPosition,
+            Integer quantityDelta,
+            StockAdjustmentReason reason,
+            String reference,
+            java.time.Instant adjustedAt);
 
     @Mapping(target = "items", source = "reservations")
     com.arcadiaeditions.catalog.inventory.events.avro.StockReservationConfirmed asStockReservationConfirmed(

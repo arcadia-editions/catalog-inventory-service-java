@@ -85,11 +85,23 @@ public class InventoryBackofficeServiceImpl implements InventoryBackofficeServic
 
         log.debug("Request adjustStock: {}", input);
 
-        var inventoryPosition = inventoryBackofficeServiceMapper.update(new InventoryPosition(), input);
-        // TODO: implement this method
+        // ADR 0002: an unknown sku throws
+        var inventoryPosition = inventoryPositionRepository
+                .findBySku(input.getSku())
+                .orElseThrow(() -> new IllegalStateException("InventoryPosition not found for sku " + input.getSku()));
+        var available = inventoryPosition.getAvailableQuantity() + input.getQuantityDelta();
+        if (available < 0) {
+            // ADR 0002: an adjustment below 0 throws
+            throw new IllegalStateException(
+                    "adjustStock would take availableQuantity below 0 for sku " + input.getSku());
+        }
+        inventoryPosition.setAvailableQuantity(available);
+        inventoryPosition = inventoryPositionRepository.save(inventoryPosition);
+        var adjustedAt = clock.instant();
         // emit events
-        var stockAdjusted = eventsMapper.asStockAdjusted(inventoryPosition);
-        eventsProducer.onStockAdjusted(stockAdjusted);
+        var stockAdjusted = eventsMapper.asStockAdjusted(
+                inventoryPosition, input.getQuantityDelta(), input.getReason(), input.getReference(), adjustedAt);
+        eventsProducer.onStockAdjusted(stockAdjusted, new InventoryBackofficeEventsProducer.StockAdjustedHeaders());
         return inventoryPosition;
     }
 }
