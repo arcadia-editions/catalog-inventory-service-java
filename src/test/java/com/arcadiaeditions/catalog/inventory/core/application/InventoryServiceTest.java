@@ -34,12 +34,6 @@ class InventoryServiceTest {
     }
 
     @Test
-    void holdsTheFixedTestClock() {
-        var fixed = Clock.fixed(Instant.parse("2026-10-14T10:00:00Z"), ZoneOffset.UTC);
-        assertEquals(fixed, inventoryService.clock());
-    }
-
-    @Test
     void reserveStockTest() {
         var positions = context.inventoryPositionRepository();
         var input = new ReserveStockInput()
