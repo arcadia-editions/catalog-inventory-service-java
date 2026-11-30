@@ -69,10 +69,11 @@ review: [ ]
       test data: data.sql (C-02 confirmed, C-01 redelivery)
       tests: InventoryServiceTest#confirmStockReservationTest, InventoryApiControllerTest#confirmStockReservationTest, InventoryApiIntegrationTest#testConfirmStockReservation_201
       blocked by: T-01, T-03, T-04, T-06
-- [/] T-11 bounded AFK Flow test completed (catalog side): POST reserve answers RESERVED and moves the counters; POST confirm answers CONFIRMED and publishes StockReservationConfirmed on catalog-inventory.stock-reservation-confirmed.event.avro.v1
+- [x] T-11 bounded AFK Flow test completed (catalog side): POST reserve answers RESERVED and moves the counters; POST confirm answers CONFIRMED and publishes StockReservationConfirmed on catalog-inventory.stock-reservation-confirmed.event.avro.v1
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:94-105, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:166-176, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-342
       test data: data.sql (C-01, C-02)
-      tests: PlaceOrderFlowCompletedTest
+      tests: PlaceOrderFlowCompletedIT
       blocked by: T-08, T-09, T-10
 
 - [x] T-31 mechanical AFK Drop the test-only clock() accessors of InventoryServiceImpl and InventoryBackofficeServiceImpl and InventoryServiceTest#holdsTheFixedTestClock: reserveStockTest (T-09) already proves the fixed Clock through reservedAt and expiresAt
@@ -91,7 +92,7 @@ path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableRes
       > sendStockUnavailableNotification > end stockGone
 review: [ ]
 
-- [ ] T-12 bounded AFK reserveStock unavailable: when some line lacks stock (an unknown sku counts as availableQuantity 0, ADR 0002), create no reservation and change no counter; answer UNAVAILABLE with every short line (sku, requestedQuantity, availableQuantity)
+- [/] T-12 bounded AFK reserveStock unavailable: when some line lacks stock (an unknown sku counts as availableQuantity 0, ADR 0002), create no reservation and change no counter; answer UNAVAILABLE with every short line (sku, requestedQuantity, availableQuantity)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:94-105, ../catalog-inventory-api/domain-model.zdl:131-144, ../catalog-inventory-api/domain-model.zdl:157-164
       test data: data.sql (C-13 SKU-004 none available, C-14 SKU-005 less than requested, mixed with SKU-002; unknown SKU-099)
       tests: InventoryServiceTest#reserveStockUnavailableTest, InventoryApiIntegrationTest#testReserveStockUnavailable
@@ -108,6 +109,7 @@ path: ... > PaymentDeclined | PaymentRetryExhausted | PaymentVoided | PaymentVoi
 review: [ ]
 
 - [ ] T-14 bounded AFK releaseStock: load by orderId, RESERVED or CONFIRMED lines to RELEASED + releasedAt + releaseReason = input.reason, counters per T-06, persist, emit one StockReleased per order with its items (not one per reservation, as generated); no-op, no event, when already RELEASED
+      note: pass the event headers object (new ...Headers()) to the producer: the generated Default producer NPEs on null headers (found in T-11; in-memory producer hides it)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266, ../catalog-inventory-api/domain-model.zdl:98-102, ../catalog-inventory-api/domain-model.zdl:173-179, ../catalog-inventory-api/domain-model.zdl:197-207
       test data: data.sql (C-02 from RESERVED, C-12 from CONFIRMED, C-03 redelivery)
       tests: InventoryServiceTest#releaseStockTest
@@ -191,11 +193,13 @@ review: [ ]
       tests: InventoryBackofficeServiceTest#createInventoryPositionTest, InventoryBackofficeApiControllerTest#createInventoryPositionTest, InventoryBackofficeApiIntegrationTest#testCreateInventoryPosition_201
       blocked by: T-01, T-04, T-25
 - [ ] T-27 bounded AFK receiveStock: load by path sku, availableQuantity += quantity, persist, emit StockReceived with the counters, reason, reference and receivedAt from the Clock
+      note: pass the event headers object (new ...Headers()) to the producer: the generated Default producer NPEs on null headers (found in T-11; in-memory producer hides it)
       model: ../catalog-inventory-api/domain-model.zdl:236-241, ../catalog-inventory-api/domain-model.zdl:264-265, ../catalog-inventory-api/domain-model.zdl:271-281
       test data: data.sql (SKU-001)
       tests: InventoryBackofficeServiceTest#receiveStockTest, InventoryBackofficeApiControllerTest#receiveStockTest, InventoryBackofficeApiIntegrationTest#testReceiveStock_201
       blocked by: T-01, T-03, T-04, T-08, T-25
 - [ ] T-28 bounded AFK adjustStock: load by path sku, availableQuantity += quantityDelta (limit per T-25), persist, emit StockAdjusted with the counters, reason, reference and adjustedAt from the Clock
+      note: pass the event headers object (new ...Headers()) to the producer: the generated Default producer NPEs on null headers (found in T-11; in-memory producer hides it)
       model: ../catalog-inventory-api/domain-model.zdl:243-256, ../catalog-inventory-api/domain-model.zdl:267-268, ../catalog-inventory-api/domain-model.zdl:283-293
       test data: data.sql (SKU-001)
       tests: InventoryBackofficeServiceTest#adjustStockTest, InventoryBackofficeApiControllerTest#adjustStockTest, InventoryBackofficeApiIntegrationTest#testAdjustStock_201
