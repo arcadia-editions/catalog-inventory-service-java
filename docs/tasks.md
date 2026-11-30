@@ -136,13 +136,14 @@ review: [ ]
       test data: data.sql (C-02, C-12)
       tests: PaymentDeclinedConsumerServiceTest, PaymentRetryExhaustedConsumerServiceTest, PaymentVoidedConsumerServiceTest
       blocked by: T-14
-- [/] T-17 bounded AFK Flow test orderCancelled, void refused (catalog side): a PaymentVoidFailed message releases a CONFIRMED order (C-12 shape) and publishes StockReleased PAYMENT_VOID_FAILED; redelivered, it publishes nothing
+- [x] T-17 bounded AFK Flow test orderCancelled, void refused (catalog side): a PaymentVoidFailed message releases a CONFIRMED order (C-12 shape) and publishes StockReleased PAYMENT_VOID_FAILED; redelivered, it publishes nothing
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-344
       test data: data.sql (C-10, C-12, C-03)
       tests: PlaceOrderFlowCancelledIT#voidFailed
       blocked by: T-15
       note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
-- [ ] T-18 bounded AFK Flow test orderCancelled, other causes (catalog side): PaymentDeclined, PaymentRetryExhausted (from RESERVED), PaymentVoided (from CONFIRMED) publish StockReleased with their reason
+- [/] T-18 bounded AFK Flow test orderCancelled, other causes (catalog side): PaymentDeclined, PaymentRetryExhausted (from RESERVED), PaymentVoided (from CONFIRMED) publish StockReleased with their reason
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-344
       test data: data.sql (C-02, C-04, C-07, C-08, C-09, C-12)
       tests: PlaceOrderFlowCancelledIT
