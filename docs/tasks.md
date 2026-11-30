@@ -268,7 +268,8 @@ review: [x] claude-opus PASS 2026-11-30 (reports/review-S6.md; run 1 container t
       tests: StreamBindingsIntegrationTest
       blocked by: T-37, T-36
 
-- [/] T-40 mechanical AFK S6 review touch-ups: InventoryBackofficeServiceTest asserts IllegalStateException (not RuntimeException) at the ADR 0002 error cases (lines ~58, 98, 141, 157), like InventoryServiceTest; remove the unused inventoryBackofficeServiceMapper field of InventoryBackofficeServiceImpl if nothing else uses it; overlay full-suite section: T-28 fixed (nothing known failing), duration 349 s (2026-11-30, review-S6)
+- [x] T-40 mechanical AFK S6 review touch-ups: InventoryBackofficeServiceTest asserts IllegalStateException (not RuntimeException) at the ADR 0002 error cases (lines ~58, 98, 141, 157), like InventoryServiceTest; remove the unused inventoryBackofficeServiceMapper field of InventoryBackofficeServiceImpl if nothing else uses it; overlay full-suite section: T-28 fixed (nothing known failing), duration 349 s (2026-11-30, review-S6)
+      done: grok grok-4.7
       fixes: .zenwave/handoff/place-order-flow/reports/review-S6.md (SHOULD FIX x2, NOTE unused mapper)
       tests: InventoryBackofficeServiceTest, ArchitectureTest
       blocked by: T-28, T-38
