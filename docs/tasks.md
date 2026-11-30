@@ -27,7 +27,8 @@ review: [ ]
       tests: StockReservationRepositoryIntegrationTest#updateTest, InventoryApiIntegrationTest#testReserveStock_400, InventoryApiIntegrationTest#testConfirmStockReservation_400, InventoryBackofficeApiIntegrationTest#testCreateInventoryPosition_400, InventoryBackofficeApiIntegrationTest#testReceiveStock_400, InventoryBackofficeApiIntegrationTest#testAdjustStock_400
 - [x] T-02 bounded HITL ArchitectureTest fails: core.application uses the generated producers in asyncapi.provider (outside the hexagon, as zenwave-scripts.zw sets it). Decide: allow the dependency in the rule, or put an outbound port in core.outbound; record it as an ADR. Decided 2026-11-25 by the person: allow it in the rule (EventProducerSDK layer), docs/adr/0001-core-application-uses-generated-event-producers.md
       tests: ArchitectureTest
-- [/] T-03 mechanical AFK Inject a java.time.Clock (system clock in main, fixed 2026-10-14T10:00:00Z in tests) for every timestamp the services set
+- [x] T-03 mechanical AFK Inject a java.time.Clock (system clock in main, fixed 2026-10-14T10:00:00Z in tests) for every timestamp the services set
+      done: grok grok-4.7
       tests: InventoryServiceTest
       blocked by: T-01
 - [x] T-04 mechanical AFK StockReservationRepository.findByOrderId and InventoryPositionRepository.findBySku (JPA and in-memory twins): commands correlate by orderId and sku
@@ -43,7 +44,7 @@ review: [ ]
 - [x] T-07 bounded HITL Decide what reserveStock does when the orderId already has reservations. Decided 2026-11-25 by the person: it throws an exception, no idempotency (demo project, keep it simple)
       model: ../catalog-inventory-api/domain-model.zdl:169-171, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:62-64
       test data: data.sql (C-02)
-- [ ] T-08 mechanical AFK Spring Cloud Stream bindings in application.yml for the produced channels (the outbox producers' bindings on-stock-released-out, on-stock-reservation-confirmed-out, on-stock-received-out, on-stock-adjusted-out, destinations = asyncapi.yml addresses) and the consumed payment-void-failed-event-v1 (function payment-void-failed-event-v1, binding payment-void-failed-event-v1-in-0, group catalog_inventory), replacing the archetype's on-customer-event; Confluent Avro wire format with native encoding, String keys, kafka-avro-serializer 8.0.0 per docs/adr/0004-avro-wire-format-confluent.md
+- [/] T-08 mechanical AFK Spring Cloud Stream bindings in application.yml for the produced channels (the outbox producers' bindings on-stock-released-out, on-stock-reservation-confirmed-out, on-stock-received-out, on-stock-adjusted-out, destinations = asyncapi.yml addresses) and the consumed payment-void-failed-event-v1 (function payment-void-failed-event-v1, binding payment-void-failed-event-v1-in-0, group catalog_inventory), replacing the archetype's on-customer-event; Confluent Avro wire format with native encoding, String keys, kafka-avro-serializer 8.0.0 per docs/adr/0004-avro-wire-format-confluent.md
       model: ../catalog-inventory-api/domain-model.zdl:197, ../catalog-inventory-api/domain-model.zdl:210, ../catalog-inventory-api/domain-model.zdl:271, ../catalog-inventory-api/domain-model.zdl:283, ../catalog-inventory-api/domain-model.zdl:177
       test data: data.sql (C-02 for a produced event, C-12 for the consumed one)
       tests: InventoryApiIntegrationTest
