@@ -192,7 +192,7 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
 ## S5 late authorization rejected
 path: ... > PaymentAuthorized (after expiry) > confirmOrder > confirmStockReservation[StockReservationNotHeldResult]
       > OrderConfirmationRejected > voidPayment > PaymentVoided > releaseStock (no-op) > end orderCancelled
-review: [ ] round 1 FIX (claude-opus, reports/review-S5.md: ITs not verified, port race; findings -> T-35, T-36)
+review: [/] round 2 claude-opus running (round 1 FIX: reports/review-S5.md; findings -> T-35, T-36, T-37)
 
 - [x] T-23 bounded AFK confirmStockReservation NOT_HELD: when some line of the order is not RESERVED (released by the timer) answer NOT_HELD, no change, no event; CONFIRMED stays the redelivery answer
       done: claude-sonnet sonnet
@@ -219,7 +219,8 @@ review: [ ] round 1 FIX (claude-opus, reports/review-S5.md: ITs not verified, po
       tests: PlaceOrderFlowReservationExpiredIT, PlaceOrderFlowCancelledIT
       blocked by: T-22
 
-- [/] T-35 bounded AFK Flow ITs drive the real path and keep counters consistent: PlaceOrderFlowLateAuthorizationIT releases its order through the timer (payments.control(orderId) = NO_PAYMENT, expiresAt moved earlier, ReservationExpiredScheduler.expireDueReservations()) instead of editing rows with saveAll, so the quantity is given back; assert counters as deltas (assertDelta 0,0,0) after the NOT_HELD confirm and after PaymentVoidFailed; give the no-op release a positive signal that PaymentVoidFailed was consumed (e.g. a control order sent after it that does release, or the group's committed offset); in PlaceOrderFlowReservationExpiredIT move the cleanup tick that releases the second order into finally (before payments.reset())
+- [x] T-35 bounded AFK Flow ITs drive the real path and keep counters consistent: PlaceOrderFlowLateAuthorizationIT releases its order through the timer (payments.control(orderId) = NO_PAYMENT, expiresAt moved earlier, ReservationExpiredScheduler.expireDueReservations()) instead of editing rows with saveAll, so the quantity is given back; assert counters as deltas (assertDelta 0,0,0) after the NOT_HELD confirm and after PaymentVoidFailed; give the no-op release a positive signal that PaymentVoidFailed was consumed (e.g. a control order sent after it that does release, or the group's committed offset); in PlaceOrderFlowReservationExpiredIT move the cleanup tick that releases the second order into finally (before payments.reset())
+      done: claude-sonnet sonnet
       fixes: .zenwave/handoff/place-order-flow/reports/review-S5.md (SHOULD FIX T-24 x2, NOTE T-24 positive signal, NOTE T-22/T-34 cleanup)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:147-176, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:259-266
       tests: PlaceOrderFlowLateAuthorizationIT, PlaceOrderFlowReservationExpiredIT
