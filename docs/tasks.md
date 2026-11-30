@@ -143,14 +143,15 @@ review: [ ]
       tests: PlaceOrderFlowCancelledIT#voidFailed
       blocked by: T-15
       note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
-- [/] T-18 bounded AFK Flow test orderCancelled, other causes (catalog side): PaymentDeclined, PaymentRetryExhausted (from RESERVED), PaymentVoided (from CONFIRMED) publish StockReleased with their reason
+- [x] T-18 bounded AFK Flow test orderCancelled, other causes (catalog side): PaymentDeclined, PaymentRetryExhausted (from RESERVED), PaymentVoided (from CONFIRMED) publish StockReleased with their reason
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-344
       test data: data.sql (C-02, C-04, C-07, C-08, C-09, C-12)
       tests: PlaceOrderFlowCancelledIT
       blocked by: T-16, T-17
       note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
 
-- [ ] T-32 mechanical AFK Flow tests' Kafka consumers: PlaceOrderFlowStockGoneIT uses auto.offset.reset=earliest (fresh orderId already filters), so its "no event" check cannot miss an event sent before the group is assigned, and its Javadoc claims only what it proves; PlaceOrderFlowCompletedIT reads KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL from the Environment instead of hard-coding localhost
+- [/] T-32 mechanical AFK Flow tests' Kafka consumers: PlaceOrderFlowStockGoneIT uses auto.offset.reset=earliest (fresh orderId already filters), so its "no event" check cannot miss an event sent before the group is assigned, and its Javadoc claims only what it proves; PlaceOrderFlowCompletedIT reads KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL from the Environment instead of hard-coding localhost
       fixes: .zenwave/handoff/place-order-flow/reports/review-S2.md (model axis, SHOULD FIX); review-S1.md (standards NOTE)
       tests: PlaceOrderFlowStockGoneIT, PlaceOrderFlowCompletedIT
       blocked by: T-13
