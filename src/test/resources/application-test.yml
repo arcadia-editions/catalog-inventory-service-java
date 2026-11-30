@@ -5,10 +5,10 @@ spring.jpa.hibernate.ddl-auto: create
 spring.jpa.defer-datasource-initialization: true
 spring.sql.init.mode: always
 
-DATASOURCE_URL: jdbc:postgresql://localhost:5432/app
+DATASOURCE_URL: jdbc:postgresql://localhost:5632/app
 DATASOURCE_USERNAME: postgres
 DATASOURCE_PASSWORD: admin123
-KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+KAFKA_BOOTSTRAP_SERVERS: localhost:9292
 
 # ReservationExpired timer off: tests drive expireReservation themselves
 arcadia.timers.reservation-expired-event-v1.enabled: false

@@ -88,7 +88,7 @@ mkdir -p .zenwave/work && mvn -DskipTests clean compile 2>&1 | tee .zenwave/work
 mvn -q test -Dtest='<TestClass>'
 # full suite with integration tests and containers (once per slice review)
 # about 3.5 minutes (201 s, 2026-11-26 after service-all 0.2.1; 217 s with the transactional outbox; 155 s on 2026-11-25); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry
-# on fixed ports 5432, 9092, 8081, 2181: stop other compose stacks first; a leftover stack made a first run fail every IT).
+# on test host ports 5632, 9292, 8281, 2381 (default + 100 x last digit of the HTTP port, 8102 -> +200, ADR 0005; local dev `docker compose up` keeps the defaults 5432, 9092, 8081, 2181): stop a leftover stack of this service first; a leftover stack made a first run fail every IT).
 # Surefire failures stop the build before the integration tests: add -Dmaven.test.failure.ignore=true to see both.
 # known failing at the baseline (2026-11-25, unchanged 2026-11-26 with the outbox and after service-all 0.2.1), each fixed by a board task (docs/tasks.md tests:):
 #   InventoryApiControllerTest.confirmStockReservationTest, InventoryBackofficeApiControllerTest.receiveStockTest, .adjustStockTest:
