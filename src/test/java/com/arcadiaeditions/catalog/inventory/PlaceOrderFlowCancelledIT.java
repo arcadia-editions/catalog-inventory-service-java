@@ -11,7 +11,10 @@ import com.arcadiaeditions.catalog.inventory.core.domain.StockReleaseReason;
 import com.arcadiaeditions.catalog.inventory.core.outbound.jpa.InventoryPositionRepository;
 import com.arcadiaeditions.catalog.inventory.core.outbound.jpa.StockReservationRepository;
 import com.arcadiaeditions.catalog.inventory.events.avro.StockReleased;
+import com.arcadiaeditions.payments.processing.events.avro.PaymentDeclined;
+import com.arcadiaeditions.payments.processing.events.avro.PaymentRetryExhausted;
 import com.arcadiaeditions.payments.processing.events.avro.PaymentVoidFailed;
+import com.arcadiaeditions.payments.processing.events.avro.PaymentVoided;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
@@ -20,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.apache.avro.specific.SpecificRecord;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -115,7 +119,97 @@ class PlaceOrderFlowCancelledIT {
         }
     }
 
-    private void reserveAndConfirm(WebTestClient client, String orderId, String sku, int quantity) {
+    @Test
+    void declined() {
+        PaymentDeclined message = new PaymentDeclined();
+        message.setOrderId("");
+        releasedByCause(
+                "payments-processing.payment-declined.event.avro.v1",
+                false,
+                id -> {
+                    message.setOrderId(id);
+                    message.setReason("card_declined");
+                    return message;
+                },
+                com.arcadiaeditions.catalog.inventory.events.avro.StockReleaseReason.PAYMENT_DECLINED,
+                StockReleaseReason.PAYMENT_DECLINED);
+    }
+
+    @Test
+    void retryExhausted() {
+        PaymentRetryExhausted message = new PaymentRetryExhausted();
+        releasedByCause(
+                "payments-processing.payment-retry-exhausted.event.avro.v1",
+                false,
+                id -> {
+                    message.setOrderId(id);
+                    message.setAttemptCount(3);
+                    return message;
+                },
+                com.arcadiaeditions.catalog.inventory.events.avro.StockReleaseReason.PAYMENT_RETRY_EXHAUSTED,
+                StockReleaseReason.PAYMENT_RETRY_EXHAUSTED);
+    }
+
+    @Test
+    void voided() {
+        PaymentVoided message = new PaymentVoided();
+        releasedByCause(
+                "payments-processing.payment-voided.event.avro.v1",
+                true,
+                id -> {
+                    message.setOrderId(id);
+                    return message;
+                },
+                com.arcadiaeditions.catalog.inventory.events.avro.StockReleaseReason.PAYMENT_VOIDED,
+                StockReleaseReason.PAYMENT_VOIDED);
+    }
+
+    /** SKU-003 x1: RESERVED (C-02/C-07/C-08 shape) or CONFIRMED (C-04/C-09/C-12 shape), then the payments message. */
+    private void releasedByCause(
+            String topic,
+            boolean confirmed,
+            java.util.function.Function<String, SpecificRecord> payload,
+            com.arcadiaeditions.catalog.inventory.events.avro.StockReleaseReason eventReason,
+            StockReleaseReason reason) {
+        WebTestClient client =
+                MockMvcWebTestClient.bindToApplicationContext(context).build();
+        String orderId = "ORD-CANCEL-" + UUID.randomUUID();
+
+        try (KafkaConsumer<String, Object> consumer = newConsumer();
+                KafkaProducer<String, Object> producer = newProducer()) {
+            consumer.subscribe(List.of(STOCK_RELEASED_TOPIC));
+            consumer.poll(Duration.ofSeconds(2));
+
+            int[] before = counters("SKU-003");
+            if (confirmed) {
+                reserveAndConfirm(client, orderId, "SKU-003", 1);
+                assertDelta(before, counters("SKU-003"), -1, 0, 1);
+            } else {
+                reserve(client, orderId, "SKU-003", 1);
+                assertDelta(before, counters("SKU-003"), -1, 1, 0);
+            }
+
+            producer.send(new ProducerRecord<>(topic, orderId, payload.apply(orderId)));
+            producer.flush();
+
+            StockReleased released = awaitStockReleased(consumer, orderId, Duration.ofSeconds(60));
+            assertEquals(eventReason, released.getReason());
+            assertNotNull(released.getReleasedAt());
+            assertEquals(1, released.getItems().size());
+            assertEquals("SKU-003", released.getItems().get(0).getSku().toString());
+
+            var saved = reservations.findByOrderId(orderId);
+            assertEquals(1, saved.size());
+            saved.forEach(r -> {
+                assertEquals(ReservationStatus.RELEASED, r.getStatus());
+                assertEquals(reason, r.getReleaseReason());
+                assertNotNull(r.getReleasedAt());
+            });
+            assertDelta(before, counters("SKU-003"), 0, 0, 0);
+        }
+    }
+
+    private void reserve(WebTestClient client, String orderId, String sku, int quantity) {
         client.method(POST)
                 .uri("/api/inventory/reservations/reserve")
                 .accept(MediaType.APPLICATION_JSON)
@@ -129,6 +223,10 @@ class PlaceOrderFlowCancelledIT {
                 .expectBody()
                 .jsonPath("$.outcome")
                 .isEqualTo("RESERVED");
+    }
+
+    private void reserveAndConfirm(WebTestClient client, String orderId, String sku, int quantity) {
+        reserve(client, orderId, sku, quantity);
 
         client.method(POST)
                 .uri("/api/inventory/reservations/confirm")
