@@ -238,7 +238,7 @@ review: [x] claude-opus PASS 2026-11-30 round 2 (reports/review-S5-2.md; round 1
       blocked by: T-34
 
 ## S6 backoffice (outside the flow)
-review: [ ]
+review: [/] claude-opus running
 
 - [x] T-25 bounded HITL Decide whether adjustStock may take availableQuantity below 0, and the answers for an unknown sku, a duplicate sku in createInventoryPosition and an orderId with no reservations; the models do not say. Decided 2026-11-26 for the demo: all throw (adjustStock below 0, unknown sku, duplicate sku); orderId with no reservations: confirm answers StockReservationNotHeldResult, release is a no-op without event; docs/adr/0002-inventory-counter-rule-and-backoffice-errors.md
       model: ../catalog-inventory-api/domain-model.zdl:243-248, ../catalog-inventory-api/domain-model.zdl:259-269
@@ -255,13 +255,15 @@ review: [ ]
       test data: data.sql (SKU-001)
       tests: InventoryBackofficeServiceTest#receiveStockTest, InventoryBackofficeApiControllerTest#receiveStockTest, InventoryBackofficeApiIntegrationTest#testReceiveStock_201
       blocked by: T-01, T-03, T-04, T-08, T-25
-- [/] T-28 bounded AFK adjustStock: load by path sku, availableQuantity += quantityDelta (limit per T-25), persist, emit StockAdjusted with the counters, reason, reference and adjustedAt from the Clock
+- [x] T-28 bounded AFK adjustStock: load by path sku, availableQuantity += quantityDelta (limit per T-25), persist, emit StockAdjusted with the counters, reason, reference and adjustedAt from the Clock
+      done: claude-sonnet sonnet
       note: pass the event headers object (new ...Headers()) to the producer: the generated Default producer NPEs on null headers (found in T-11; in-memory producer hides it)
       model: ../catalog-inventory-api/domain-model.zdl:243-256, ../catalog-inventory-api/domain-model.zdl:267-268, ../catalog-inventory-api/domain-model.zdl:283-293
       test data: data.sql (SKU-001)
       tests: InventoryBackofficeServiceTest#adjustStockTest, InventoryBackofficeApiControllerTest#adjustStockTest, InventoryBackofficeApiIntegrationTest#testAdjustStock_201
       blocked by: T-01, T-03, T-04, T-08, T-25
-- [/] T-38 mechanical AFK Test registry URL and overlay touch-ups: application-test.yml adds SCHEMA_REGISTRY_URL: http://localhost:8281 next to DATASOURCE_URL / KAFKA_BOOTSTRAP_SERVERS (ADR 0005; without it a run against an already-running test stack makes the app use the 8081 fallback while the ITs use 8281); overlay full-suite section: duration 473 s (2026-11-30, review-S5-2), receive stock fixed by T-27 (still failing only T-28 until it lands)
+- [x] T-38 mechanical AFK Test registry URL and overlay touch-ups: application-test.yml adds SCHEMA_REGISTRY_URL: http://localhost:8281 next to DATASOURCE_URL / KAFKA_BOOTSTRAP_SERVERS (ADR 0005; without it a run against an already-running test stack makes the app use the 8081 fallback while the ITs use 8281); overlay full-suite section: duration 473 s (2026-11-30, review-S5-2), receive stock fixed by T-27 (still failing only T-28 until it lands)
+      done: grok grok-4.7
       fixes: .zenwave/handoff/place-order-flow/reports/review-S5-2.md (SHOULD FIX T-37, NOTE T-36 overlay)
       tests: StreamBindingsIntegrationTest
       blocked by: T-37, T-36
