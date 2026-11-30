@@ -118,7 +118,7 @@ review: [ ]
       test data: data.sql (C-02 from RESERVED, C-12 from CONFIRMED, C-03 redelivery)
       tests: InventoryServiceTest#releaseStockTest
       blocked by: T-01, T-03, T-04, T-06
-- [ ] T-29 bounded AFK Transactional outbox test (docs/adr/0003): a command that saves and emits stores the event in event_publication and it reaches catalog-inventory.stock-released.event.avro.v1 only after commit; when the transaction rolls back nothing is published
+- [/] T-29 bounded AFK Transactional outbox test (docs/adr/0003): a command that saves and emits stores the event in event_publication and it reaches catalog-inventory.stock-released.event.avro.v1 only after commit; when the transaction rolls back nothing is published
       model: ../catalog-inventory-api/domain-model.zdl:179, ../catalog-inventory-api/domain-model.zdl:197-207
       test data: data.sql (C-02)
       tests: TransactionalOutboxIntegrationTest
@@ -129,7 +129,8 @@ review: [ ]
       test data: data.sql (C-12)
       tests: PaymentVoidFailedConsumerServiceTest
       blocked by: T-08, T-14
-- [/] T-16 mechanical AFK Consumers for PaymentDeclined, PaymentRetryExhausted, PaymentVoided: reason PAYMENT_DECLINED, PAYMENT_RETRY_EXHAUSTED, PAYMENT_VOIDED, call releaseStock
+- [x] T-16 mechanical AFK Consumers for PaymentDeclined, PaymentRetryExhausted, PaymentVoided: reason PAYMENT_DECLINED, PAYMENT_RETRY_EXHAUSTED, PAYMENT_VOIDED, call releaseStock
+      done: grok grok-4.7
       model: ../catalog-inventory-api/domain-model.zdl:174-176, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:263
       test data: data.sql (C-02, C-12)
       tests: PaymentDeclinedConsumerServiceTest, PaymentRetryExhaustedConsumerServiceTest, PaymentVoidedConsumerServiceTest
