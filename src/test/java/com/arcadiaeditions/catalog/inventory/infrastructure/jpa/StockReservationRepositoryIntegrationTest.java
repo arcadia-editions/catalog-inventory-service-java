@@ -57,16 +57,18 @@ class StockReservationRepositoryIntegrationTest extends BaseRepositoryIntegratio
     @Test
     void updateTest() {
         var id = 1L;
+        // Fixed test now from data.sql. A whole second survives PostgreSQL microsecond truncation.
+        var at = Instant.parse("2026-10-14T10:00:00Z");
         var stockReservation = stockReservationRepository.findById(id).orElseThrow();
         stockReservation.setReservationId("");
         stockReservation.setOrderId("");
         stockReservation.setSku("");
         stockReservation.setQuantity(0);
         stockReservation.setStatus(ReservationStatus.values()[0]);
-        stockReservation.setReservedAt(Instant.now());
-        stockReservation.setExpiresAt(Instant.now());
-        stockReservation.setConfirmedAt(Instant.now());
-        stockReservation.setReleasedAt(Instant.now());
+        stockReservation.setReservedAt(at);
+        stockReservation.setExpiresAt(at);
+        stockReservation.setConfirmedAt(at);
+        stockReservation.setReleasedAt(at);
         stockReservation.setReleaseReason(StockReleaseReason.values()[0]);
 
         stockReservation = stockReservationRepository.save(stockReservation);
@@ -75,10 +77,10 @@ class StockReservationRepositoryIntegrationTest extends BaseRepositoryIntegratio
         Assertions.assertEquals("", stockReservation.getSku());
         Assertions.assertEquals(0, stockReservation.getQuantity());
         Assertions.assertEquals(ReservationStatus.values()[0], stockReservation.getStatus());
-        Assertions.assertEquals(Instant.now(), stockReservation.getReservedAt());
-        Assertions.assertEquals(Instant.now(), stockReservation.getExpiresAt());
-        Assertions.assertEquals(Instant.now(), stockReservation.getConfirmedAt());
-        Assertions.assertEquals(Instant.now(), stockReservation.getReleasedAt());
+        Assertions.assertEquals(at, stockReservation.getReservedAt());
+        Assertions.assertEquals(at, stockReservation.getExpiresAt());
+        Assertions.assertEquals(at, stockReservation.getConfirmedAt());
+        Assertions.assertEquals(at, stockReservation.getReleasedAt());
         Assertions.assertEquals(StockReleaseReason.values()[0], stockReservation.getReleaseReason());
     }
 
