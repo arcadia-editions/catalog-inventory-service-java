@@ -92,12 +92,13 @@ path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableRes
       > sendStockUnavailableNotification > end stockGone
 review: [ ]
 
-- [/] T-12 bounded AFK reserveStock unavailable: when some line lacks stock (an unknown sku counts as availableQuantity 0, ADR 0002), create no reservation and change no counter; answer UNAVAILABLE with every short line (sku, requestedQuantity, availableQuantity)
+- [x] T-12 bounded AFK reserveStock unavailable: when some line lacks stock (an unknown sku counts as availableQuantity 0, ADR 0002), create no reservation and change no counter; answer UNAVAILABLE with every short line (sku, requestedQuantity, availableQuantity)
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:94-105, ../catalog-inventory-api/domain-model.zdl:131-144, ../catalog-inventory-api/domain-model.zdl:157-164
       test data: data.sql (C-13 SKU-004 none available, C-14 SKU-005 less than requested, mixed with SKU-002; unknown SKU-099)
       tests: InventoryServiceTest#reserveStockUnavailableTest, InventoryApiIntegrationTest#testReserveStockUnavailable
       blocked by: T-09
-- [ ] T-13 bounded AFK Flow test stockGone (catalog side): POST reserve with SKU-004 answers UNAVAILABLE, no StockReservation row, counters unchanged
+- [/] T-13 bounded AFK Flow test stockGone (catalog side): POST reserve with SKU-004 answers UNAVAILABLE, no StockReservation row, counters unchanged
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-343
       test data: data.sql (C-13, C-14)
       tests: PlaceOrderFlowStockGoneIT
