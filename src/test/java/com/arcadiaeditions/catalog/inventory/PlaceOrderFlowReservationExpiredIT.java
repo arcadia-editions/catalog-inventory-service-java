@@ -8,15 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.HttpMethod.POST;
 
 import com.arcadiaeditions.catalog.inventory.config.DockerComposeInitializer;
+import com.arcadiaeditions.catalog.inventory.config.TestPaymentsProcessingClientConfiguration.ControllablePaymentsProcessingClient;
 import com.arcadiaeditions.catalog.inventory.core.application.ReservationExpiredScheduler;
 import com.arcadiaeditions.catalog.inventory.core.domain.ReservationStatus;
 import com.arcadiaeditions.catalog.inventory.core.domain.StockReleaseReason;
 import com.arcadiaeditions.catalog.inventory.core.outbound.jpa.InventoryPositionRepository;
 import com.arcadiaeditions.catalog.inventory.core.outbound.jpa.StockReservationRepository;
-import com.arcadiaeditions.catalog.inventory.core.outbound.payments.PaymentStatusResult;
-import com.arcadiaeditions.catalog.inventory.core.outbound.payments.PaymentsProcessingClient;
 import com.arcadiaeditions.catalog.inventory.events.avro.StockReleased;
-import com.arcadiaeditions.catalog.inventory.infrastructure.payments.inmemory.PaymentsProcessingClientStub;
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
 import io.confluent.kafka.serializers.KafkaAvroDeserializerConfig;
 import java.time.Duration;
@@ -24,9 +22,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -34,9 +30,6 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -51,8 +44,9 @@ import org.springframework.web.context.WebApplicationContext;
  *
  * <p>Not transactional, real Kafka. Own orders (fresh orderIds, SKU-003 counters as deltas) are reserved through the
  * API and given an earlier expiresAt through the repository, so the approved fixtures are not mutated (C-11 is not
- * consumed). Payments is a test double: the orders of this test are answered by the in-memory stub, every other order
- * (C-11, RESERVED rows other ITs left committed) answers STARTED, so the tick does nothing to them.
+ * consumed). Payments is a test double: the shared test-profile double (TestPaymentsProcessingClientConfiguration) answers
+ * the orders of this test from the in-memory stub, every other order (C-11, RESERVED rows other ITs left committed)
+ * answers STARTED, so the tick does nothing to them.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @ActiveProfiles("test")
@@ -60,19 +54,6 @@ import org.springframework.web.context.WebApplicationContext;
 class PlaceOrderFlowReservationExpiredIT {
 
     private static final String STOCK_RELEASED_TOPIC = "catalog-inventory.stock-released.event.avro.v1";
-    private static final PaymentsProcessingClientStub STUB = new PaymentsProcessingClientStub();
-    private static final Set<String> MINE = ConcurrentHashMap.newKeySet();
-
-    @TestConfiguration
-    static class PaymentsDouble {
-        @Bean
-        @Primary
-        PaymentsProcessingClient paymentsProcessingClient() {
-            return orderId -> MINE.contains(orderId)
-                    ? STUB.getPaymentStatus(orderId)
-                    : new PaymentStatusResult.PaymentStartedResult(orderId, "AUTHORIZATION_REQUESTED");
-        }
-    }
 
     @Autowired
     WebApplicationContext context;
@@ -89,15 +70,17 @@ class PlaceOrderFlowReservationExpiredIT {
     @Autowired
     Environment env;
 
+    @Autowired
+    ControllablePaymentsProcessingClient payments;
+
     @Test
     void noPaymentReleasesAndStartedDoesNot() {
         WebTestClient client =
                 MockMvcWebTestClient.bindToApplicationContext(context).build();
         String expiring = "ORD-EXP-" + UUID.randomUUID();
         String started = "ORD-EXP-" + UUID.randomUUID();
-        MINE.add(expiring);
-        MINE.add(started);
-        STUB.givenPaymentStarted(started, "AUTHORIZATION_REQUESTED");
+        payments.control(expiring);
+        payments.givenPaymentStarted(started, "AUTHORIZATION_REQUESTED");
 
         try (KafkaConsumer<String, Object> consumer = newConsumer()) {
             consumer.subscribe(List.of(STOCK_RELEASED_TOPIC));
@@ -148,7 +131,7 @@ class PlaceOrderFlowReservationExpiredIT {
                 assertNull(r.getReleasedAt());
                 assertNull(r.getReleaseReason());
             });
-            assertTrue(STUB.getRequestedOrderIds().contains(started));
+            assertTrue(payments.requestedOrderIds().contains(started));
             assertDelta(before, counters("SKU-003"), -1, 1, 0);
 
             // C-02 not due: still RESERVED
@@ -158,13 +141,12 @@ class PlaceOrderFlowReservationExpiredIT {
             assertNoStockReleased(consumer, started, Duration.ofSeconds(10));
 
             // cleanup: payments now says NO_PAYMENT, the next tick releases the second order too
-            STUB.reset();
+            payments.givenNoPayments();
             scheduler.expireDueReservations();
             reservations.findByOrderId(started).forEach(r -> assertEquals(ReservationStatus.RELEASED, r.getStatus()));
             assertDelta(before, counters("SKU-003"), 0, 0, 0);
         } finally {
-            MINE.remove(expiring);
-            MINE.remove(started);
+            payments.reset();
         }
     }
 
