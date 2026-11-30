@@ -50,11 +50,17 @@ public class InventoryBackofficeServiceImpl implements InventoryBackofficeServic
 
     public InventoryPosition createInventoryPosition(CreateInventoryPositionInput input) {
 
-        log.debug("[CRUD] Request to save InventoryPosition: {}", input);
-        var inventoryPosition = inventoryBackofficeServiceMapper.update(new InventoryPosition(), input);
-        inventoryPosition = inventoryPositionRepository.save(inventoryPosition);
-        // TODO: may need to reload the entity to fetch relationships 'mapped by id'
-        return inventoryPosition;
+        log.debug("Request createInventoryPosition: {}", input);
+        if (inventoryPositionRepository.findBySku(input.getSku()).isPresent()) {
+            // ADR 0002: a duplicate sku throws
+            throw new IllegalStateException("InventoryPosition already exists for sku " + input.getSku());
+        }
+        var inventoryPosition = new InventoryPosition();
+        inventoryPosition.setSku(input.getSku());
+        inventoryPosition.setAvailableQuantity(input.getInitialQuantity());
+        inventoryPosition.setReservedQuantity(0);
+        inventoryPosition.setSoldQuantity(0);
+        return inventoryPositionRepository.save(inventoryPosition);
     }
 
     public InventoryPosition receiveStock(ReceiveStockInput input) {
