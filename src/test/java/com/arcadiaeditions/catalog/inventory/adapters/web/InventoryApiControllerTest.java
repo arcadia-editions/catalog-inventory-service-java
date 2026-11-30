@@ -43,8 +43,13 @@ public class InventoryApiControllerTest {
 
     @Test
     public void confirmStockReservationTest() {
-        ConfirmStockReservationInputDTO reqBody = null;
+        var reqBody = new ConfirmStockReservationInputDTO().orderId("ORD-002");
         var response = controller.confirmStockReservation(reqBody);
         Assertions.assertEquals(201, response.getStatusCode().value());
+        Assertions.assertEquals(
+                ConfirmStockReservationOutcomeDTO.CONFIRMED, response.getBody().getOutcome());
+        Assertions.assertEquals("ORD-002", response.getBody().getConfirmed().getOrderId());
+        Assertions.assertNotNull(response.getBody().getConfirmed().getConfirmedAt());
+        Assertions.assertNull(response.getBody().getNotHeld());
     }
 }

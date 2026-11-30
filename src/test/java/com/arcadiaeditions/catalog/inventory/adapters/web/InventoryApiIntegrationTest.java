@@ -84,7 +84,7 @@ public class InventoryApiIntegrationTest extends BaseWebTestClientTest {
     public void testConfirmStockReservation_201() {
         String requestBody = """
             {
-              "orderId" : "orderId-r0p12jsx1jhf40sq00"
+              "orderId" : "ORD-001"
             }
         """;
 
@@ -101,17 +101,13 @@ public class InventoryApiIntegrationTest extends BaseWebTestClientTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .expectBody()
                 .jsonPath("$.outcome")
-                .isNotEmpty()
-                .jsonPath("$.confirmed")
-                .isNotEmpty()
+                .isEqualTo("CONFIRMED")
                 .jsonPath("$.confirmed.orderId")
-                .isNotEmpty()
+                .isEqualTo("ORD-001")
                 .jsonPath("$.confirmed.confirmedAt")
                 .isNotEmpty()
                 .jsonPath("$.notHeld")
-                .isNotEmpty()
-                .jsonPath("$.notHeld.orderId")
-                .isNotEmpty();
+                .doesNotExist();
     }
 
     /**

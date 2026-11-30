@@ -3,6 +3,7 @@ package com.arcadiaeditions.catalog.inventory.core.application.mappers;
 import com.arcadiaeditions.catalog.inventory.core.domain.*;
 import com.arcadiaeditions.catalog.inventory.core.inbound.dtos.*;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
 @Mapper(uses = {BaseMapper.class})
@@ -13,8 +14,9 @@ public interface EventsMapper {
     com.arcadiaeditions.catalog.inventory.events.avro.StockAdjusted asStockAdjusted(
             InventoryPosition inventoryPosition);
 
+    @Mapping(target = "items", source = "reservations")
     com.arcadiaeditions.catalog.inventory.events.avro.StockReservationConfirmed asStockReservationConfirmed(
-            ConfirmStockReservationInput input);
+            String orderId, java.time.Instant confirmedAt, java.util.List<StockReservation> reservations);
 
     com.arcadiaeditions.catalog.inventory.events.avro.StockReleased asStockReleased(StockReservation stockReservation);
 
