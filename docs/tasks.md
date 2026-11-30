@@ -208,7 +208,8 @@ review: [ ]
       blocked by: T-15, T-23
       note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
 
-- [/] T-33 bounded AFK Payments REST client with connect and read timeouts (properties under arcadia.clients.payments-processing, sensible defaults, e.g. 2 s / 5 s) so a hanging payments service makes getPaymentStatus throw and the next timer tick retries (gate grill G-19), instead of blocking the scheduler thread with a DB transaction open; update docs/backlog/http-clients.md to what T-19 built (service-all 0.2.0, infrastructure.payments.client, why: ArchitectureTest)
+- [x] T-33 bounded AFK Payments REST client with connect and read timeouts (properties under arcadia.clients.payments-processing, sensible defaults, e.g. 2 s / 5 s) so a hanging payments service makes getPaymentStatus throw and the next timer tick retries (gate grill G-19), instead of blocking the scheduler thread with a DB transaction open; update docs/backlog/http-clients.md to what T-19 built (service-all 0.2.0, infrastructure.payments.client, why: ArchitectureTest)
+      done: claude-sonnet sonnet
       fixes: .zenwave/handoff/place-order-flow/reports/review-S4.md (SHOULD FIX 1, 3)
       tests: PaymentsProcessingClientAdapterTest
       blocked by: T-19
