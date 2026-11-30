@@ -12,4 +12,7 @@ import org.springframework.stereotype.Repository;
  */
 @SuppressWarnings("unused")
 @Repository
-public interface InventoryPositionRepository extends JpaRepository<InventoryPosition, Long> {}
+public interface InventoryPositionRepository extends JpaRepository<InventoryPosition, Long> {
+
+    Optional<InventoryPosition> findBySku(String sku);
+}
