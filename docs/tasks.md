@@ -111,7 +111,8 @@ path: ... > PaymentDeclined | PaymentRetryExhausted | PaymentVoided | PaymentVoi
       > cancelOrder > OrderCancelled > sendOrderCancelledNotification > end orderCancelled
 review: [ ]
 
-- [/] T-14 bounded AFK releaseStock: load by orderId, RESERVED or CONFIRMED lines to RELEASED + releasedAt + releaseReason = input.reason, counters per T-06, persist, emit one StockReleased per order with its items (not one per reservation, as generated); no-op, no event, when already RELEASED
+- [x] T-14 bounded AFK releaseStock: load by orderId, RESERVED or CONFIRMED lines to RELEASED + releasedAt + releaseReason = input.reason, counters per T-06, persist, emit one StockReleased per order with its items (not one per reservation, as generated); no-op, no event, when already RELEASED
+      done: claude-sonnet sonnet
       note: pass the event headers object (new ...Headers()) to the producer: the generated Default producer NPEs on null headers (found in T-11; in-memory producer hides it)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266, ../catalog-inventory-api/domain-model.zdl:98-102, ../catalog-inventory-api/domain-model.zdl:173-179, ../catalog-inventory-api/domain-model.zdl:197-207
       test data: data.sql (C-02 from RESERVED, C-12 from CONFIRMED, C-03 redelivery)
@@ -122,7 +123,7 @@ review: [ ]
       test data: data.sql (C-02)
       tests: TransactionalOutboxIntegrationTest
       blocked by: T-08, T-14
-- [ ] T-15 mechanical AFK PaymentVoidFailedConsumerService: map PaymentVoidFailed.orderId to ReleaseStockInput with reason PAYMENT_VOID_FAILED (from the event type, never its free-text reason) and call releaseStock
+- [/] T-15 mechanical AFK PaymentVoidFailedConsumerService: map PaymentVoidFailed.orderId to ReleaseStockInput with reason PAYMENT_VOID_FAILED (from the event type, never its free-text reason) and call releaseStock
       model: ../catalog-inventory-api/domain-model.zdl:98-102, ../catalog-inventory-api/domain-model.zdl:177, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266
       test data: data.sql (C-12)
       tests: PaymentVoidFailedConsumerServiceTest
