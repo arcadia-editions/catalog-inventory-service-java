@@ -162,7 +162,7 @@ path: ReservationExpired (10 minutes after OrderCreated) > expireReservation > g
       > StockReleased > cancelOrder > OrderCancelled > end orderCancelled; getPaymentStatus[PaymentStartedResult]: no release
 review: [ ]
 
-- [ ] T-19 advanced AFK Outbound port for payments getPaymentStatus (POST /payments/status) with its REST client generated from payments-processing service-all 0.2.0 openapi.yml (not main; see docs/backlog/http-clients.md), and an in-memory stub for tests (NO_PAYMENT / STARTED by orderId)
+- [/] T-19 advanced AFK Outbound port for payments getPaymentStatus (POST /payments/status) with its REST client generated from payments-processing service-all 0.2.0 openapi.yml (not main; see docs/backlog/http-clients.md), and an in-memory stub for tests (NO_PAYMENT / STARTED by orderId)
       model: ../catalog-inventory-api/domain-model.zdl:187, ../payments-processing-api/domain-model.zdl:196-198, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:293-297
       test data: stub-driven (no row): the stub answers NO_PAYMENT / STARTED for C-11 by orderId
       tests: PaymentsProcessingClientStubTest
