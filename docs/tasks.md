@@ -230,7 +230,8 @@ review: [ ] round 1 FIX (claude-opus, reports/review-S5.md: ITs not verified, po
       tests: none (docs); mvn -q spotless:check
       blocked by: T-33
 
-- [/] T-37 bounded AFK Test Docker host ports = default + 100 × last digit of the HTTP port (8102 -> +200), local dev keeps the defaults (ADR 0005): docker-compose.yml host ports parametrized with default fallbacks (${POSTGRES_PORT:-5432}, ${KAFKA_PORT:-9092} also in the advertised listener, ${KAFKA_PORT_2:-19092}, ${SCHEMA_REGISTRY_PORT:-8081}, ${ZOOKEEPER_PORT:-2181}); DockerComposeInitializer passes 5632/9292/19292/8281/2381 with withEnv, probes them in its "already running" check and exports SCHEMA_REGISTRY_URL too; application-test.yml and the ITs' schema.registry.url fallbacks and StreamBindingsIntegrationTest use the test ports; application-default.yml, application.yml fallback and ADR 0004 stay default; overlay port line
+- [x] T-37 bounded AFK Test Docker host ports = default + 100 × last digit of the HTTP port (8102 -> +200), local dev keeps the defaults (ADR 0005): docker-compose.yml host ports parametrized with default fallbacks (${POSTGRES_PORT:-5432}, ${KAFKA_PORT:-9092} also in the advertised listener, ${KAFKA_PORT_2:-19092}, ${SCHEMA_REGISTRY_PORT:-8081}, ${ZOOKEEPER_PORT:-2181}); DockerComposeInitializer passes 5632/9292/19292/8281/2381 with withEnv, probes them in its "already running" check and exports SCHEMA_REGISTRY_URL too; application-test.yml and the ITs' schema.registry.url fallbacks and StreamBindingsIntegrationTest use the test ports; application-default.yml, application.yml fallback and ADR 0004 stay default; overlay port line
+      done: claude-sonnet sonnet
       decided: person 2026-11-30, docs/adr/0005-docker-host-ports-offset-by-http-port.md (no cross-project lock; +100 × X, not +X: 8083 clashes with HTTP 808X)
       tests: StreamBindingsIntegrationTest, InventoryApiIntegrationTest, PlaceOrderFlowCompletedIT (on the new ports)
       blocked by: T-34
