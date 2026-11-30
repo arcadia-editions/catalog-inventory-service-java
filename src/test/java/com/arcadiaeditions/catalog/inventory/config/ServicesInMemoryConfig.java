@@ -4,6 +4,8 @@ import com.arcadiaeditions.catalog.inventory.asyncapi.provider.*;
 import com.arcadiaeditions.catalog.inventory.core.application.*;
 import com.arcadiaeditions.catalog.inventory.core.domain.*;
 import com.arcadiaeditions.catalog.inventory.core.inbound.*;
+import com.arcadiaeditions.catalog.inventory.core.outbound.payments.*;
+import com.arcadiaeditions.catalog.inventory.infrastructure.payments.inmemory.*;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -20,6 +22,15 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
     protected final EventsProducerInMemoryContext eventsProducerInMemoryContext = new EventsProducerInMemoryContext();
 
     protected final Clock clock = TestClock.FIXED;
+
+    /** payments getPaymentStatus: NO_PAYMENT unless a test starts a payment for the order (C-11). */
+    protected final PaymentsProcessingClientStub paymentsProcessingClient = new PaymentsProcessingClientStub();
+
+    @Bean
+    @org.springframework.context.annotation.Primary
+    public <T extends PaymentsProcessingClient> T paymentsProcessingClient() {
+        return (T) paymentsProcessingClient;
+    }
 
     protected final InventoryServiceImpl inventoryService = new InventoryServiceImpl(
             stockReservationRepository(),
@@ -43,6 +54,7 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
     static List<InventoryPosition> _inventoryPositions;
 
     public void reloadTestData() {
+        paymentsProcessingClient.reset();
 
         var testDataLoader = new TestDataLoader(List.of(StockReservation.class, InventoryPosition.class));
         var stockReservations = _stockReservations != null
