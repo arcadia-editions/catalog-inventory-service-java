@@ -1,5 +1,6 @@
 package com.arcadiaeditions.catalog.inventory.core.application;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import com.arcadiaeditions.catalog.inventory.config.*;
@@ -30,6 +31,12 @@ class InventoryServiceTest {
     @BeforeEach
     void setUp() {
         context.reloadTestData();
+    }
+
+    @Test
+    void holdsTheFixedTestClock() {
+        var fixed = Clock.fixed(Instant.parse("2026-10-14T10:00:00Z"), ZoneOffset.UTC);
+        assertEquals(fixed, inventoryService.clock());
     }
 
     @Test
