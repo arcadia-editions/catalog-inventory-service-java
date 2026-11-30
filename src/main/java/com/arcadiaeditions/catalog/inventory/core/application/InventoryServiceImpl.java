@@ -53,10 +53,6 @@ public class InventoryServiceImpl implements InventoryService {
         this.clock = clock;
     }
 
-    Clock clock() {
-        return clock;
-    }
-
     public ReserveStockResult reserveStock(ReserveStockInput input) {
 
         log.debug("Request reserveStock: {}", input);

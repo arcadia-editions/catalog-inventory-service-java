@@ -48,10 +48,6 @@ public class InventoryBackofficeServiceImpl implements InventoryBackofficeServic
         this.clock = clock;
     }
 
-    Clock clock() {
-        return clock;
-    }
-
     public InventoryPosition createInventoryPosition(CreateInventoryPositionInput input) {
 
         log.debug("[CRUD] Request to save InventoryPosition: {}", input);
