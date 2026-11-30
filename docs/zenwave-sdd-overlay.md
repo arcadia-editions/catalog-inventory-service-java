@@ -101,18 +101,18 @@ mkdir -p .zenwave/work && mvn -DskipTests clean compile 2>&1 | tee .zenwave/work
 # focused tests of a task (the implementer runs only these)
 mvn -q test -Dtest='<TestClass>'
 # full suite with integration tests and containers (once per slice review)
-# about 6 min (337 s+, 2026-11-30, with all flow ITs); was about 3.5 minutes (201 s, 2026-11-26 after service-all 0.2.1; 217 s with the transactional outbox; 155 s on 2026-11-25); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry
+# 473 s on 2026-11-30 (review-S5-2); was about 6 min (337 s+, 2026-11-30, with all flow ITs); was about 3.5 minutes (201 s, 2026-11-26 after service-all 0.2.1; 217 s with the transactional outbox; 155 s on 2026-11-25); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry
 # on test host ports 5632, 9292, 8281, 2381 (default + 100 x last digit of the HTTP port, 8102 -> +200, ADR 0005; local dev `docker compose up` keeps the defaults 5432, 9092, 8081, 2181): stop a leftover stack of this service first; a leftover stack made a first run fail every IT).
 # Surefire failures stop the build before the integration tests: add -Dmaven.test.failure.ignore=true to see both.
-# known failing at the baseline (2026-11-25, unchanged 2026-11-26 with the outbox and after service-all 0.2.1). Fixed since by the board (docs/tasks.md tests:). Still failing: T-27, T-28.
+# known failing at the baseline (2026-11-25, unchanged 2026-11-26 with the outbox and after service-all 0.2.1). Fixed since by the board (docs/tasks.md tests:). Receive stock fixed by T-27. Still failing: T-28 (adjust stock), until it lands.
 #   InventoryApiControllerTest.confirmStockReservationTest: fixed by T-10 (was: no reservation loaded, NoSuchElement).
-#   InventoryBackofficeApiControllerTest.receiveStockTest, .adjustStockTest: Avro event fields not set -> still T-27, T-28
+#   InventoryBackofficeApiControllerTest.receiveStockTest: fixed by T-27. .adjustStockTest: Avro event fields not set -> still T-28
 #     (TestDataLoader fixed 2026-11-25: fixtures load).
 #   StockReservationRepositoryIntegrationTest.updateTest: asserted Instant.now() -> fixed by T-01 (passed 2026-11-26 after 0.2.1).
 #   service-all 0.2.1 consumers (payment-declined/-retry-exhausted/-voided): were context-boot stubs -> fixed by T-16
 #     (PaymentVoidFailed the same way, fixed by T-15). Without them every Spring test failed to load the context.
 #   InventoryApiIntegrationTest, InventoryBackofficeApiIntegrationTest: no datasource -> fixed by T-01 (_400).
-#     _201: reserve fixed by T-09, confirm by T-10, createInventoryPosition by T-26; receive still T-27, adjust still T-28.
+#     _201: reserve fixed by T-09, confirm by T-10, createInventoryPosition by T-26, receive by T-27; adjust still T-28.
 mvn -q verify -Dmaven.test.failure.ignore=true
 # lint the models
 bash .zenwave/bin/lint-zdl.sh --strict ../catalog-inventory-api/domain-model.zdl
