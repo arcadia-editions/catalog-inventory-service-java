@@ -223,11 +223,16 @@ review: [ ] round 1 FIX (claude-opus, reports/review-S5.md: ITs not verified, po
       fixes: .zenwave/handoff/place-order-flow/reports/review-S5.md (SHOULD FIX T-24 x2, NOTE T-24 positive signal, NOTE T-22/T-34 cleanup)
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:147-176, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:259-266
       tests: PlaceOrderFlowLateAuthorizationIT, PlaceOrderFlowReservationExpiredIT
-      blocked by: T-24, T-34
+      blocked by: T-24, T-34, T-37
 - [/] T-36 mechanical AFK Overlay up to date (review-S4 SHOULD FIX 3 rest): docs/zenwave-sdd-overlay.md lines 31-36 say "no other context's package is needed": add the payments-processing service-all 0.2.0 plugin dependency (pom.xml) for the generated REST client (package infrastructure.payments.client, see docs/backlog/http-clients.md); list arcadia.timers.* and arcadia.clients.payments-processing.* (timeouts) properties and where timers live (core.application scheduler); full suite duration now 337 s+; the "known failing at the baseline" list: mark what board tasks fixed since (keep only what still fails: T-27/T-28)
       fixes: .zenwave/handoff/place-order-flow/reports/review-S5.md (STANDARDS SHOULD FIX overlay)
       tests: none (docs); mvn -q spotless:check
       blocked by: T-33
+
+- [/] T-37 bounded AFK Docker ports of this service offset by its HTTP port (8102 -> +2), so its stack never clashes with the other services' stacks: docker-compose.yml host ports postgres 5434, zookeeper 2183, kafka 9094 (advertised localhost:9094; internal 19092 host port -> 19094), schema-registry 8083; DockerComposeInitializer (service ports, the "already running" check, export SCHEMA_REGISTRY_URL too), application-test.yml, application-default.yml (local dev), the ITs' schema.registry.url fallbacks and StreamBindingsIntegrationTest; docs/zenwave-sdd-overlay.md port line and ADR 0004 default URL; no file may still name 5432/9092/8081/2181 as a host port
+      decided: person 2026-11-30 (no cross-project lock; ports offset by the HTTP port number)
+      tests: StreamBindingsIntegrationTest, InventoryApiIntegrationTest, PlaceOrderFlowCompletedIT (on the new ports)
+      blocked by: T-34
 
 ## S6 backoffice (outside the flow)
 review: [ ]
