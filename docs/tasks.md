@@ -69,7 +69,7 @@ review: [ ]
       test data: data.sql (C-02 confirmed, C-01 redelivery)
       tests: InventoryServiceTest#confirmStockReservationTest, InventoryApiControllerTest#confirmStockReservationTest, InventoryApiIntegrationTest#testConfirmStockReservation_201
       blocked by: T-01, T-03, T-04, T-06
-- [ ] T-11 bounded AFK Flow test completed (catalog side): POST reserve answers RESERVED and moves the counters; POST confirm answers CONFIRMED and publishes StockReservationConfirmed on catalog-inventory.stock-reservation-confirmed.event.avro.v1
+- [/] T-11 bounded AFK Flow test completed (catalog side): POST reserve answers RESERVED and moves the counters; POST confirm answers CONFIRMED and publishes StockReservationConfirmed on catalog-inventory.stock-reservation-confirmed.event.avro.v1
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:94-105, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:166-176, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-342
       test data: data.sql (C-01, C-02)
       tests: PlaceOrderFlowCompletedTest
@@ -80,7 +80,8 @@ review: [ ]
       fixes: .zenwave/handoff/place-order-flow/reports/review-S0.md (standards axis, SHOULD FIX)
       tests: InventoryServiceTest, InventoryBackofficeServiceTest
       blocked by: T-09
-- [/] T-30 mechanical AFK StreamBindingsIntegrationTest asserts the bindings by the generated producers' binding-name fields (DefaultInventoryEventsProducer.onStockReleasedBindingName, onStockReservationConfirmedBindingName; DefaultInventoryBackofficeEventsProducer.onStockReceivedBindingName, onStockAdjustedBindingName), not hard-coded names; its Javadoc stops claiming it uses C-02 / C-12
+- [x] T-30 mechanical AFK StreamBindingsIntegrationTest asserts the bindings by the generated producers' binding-name fields (DefaultInventoryEventsProducer.onStockReleasedBindingName, onStockReservationConfirmedBindingName; DefaultInventoryBackofficeEventsProducer.onStockReceivedBindingName, onStockAdjustedBindingName), not hard-coded names; its Javadoc stops claiming it uses C-02 / C-12
+      done: grok grok-4.7
       fixes: .zenwave/handoff/place-order-flow/reports/review-S0.md (model axis, SHOULD FIX)
       tests: StreamBindingsIntegrationTest
       blocked by: T-08
