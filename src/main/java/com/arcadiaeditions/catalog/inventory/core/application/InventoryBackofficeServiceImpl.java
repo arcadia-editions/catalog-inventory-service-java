@@ -25,9 +25,6 @@ public class InventoryBackofficeServiceImpl implements InventoryBackofficeServic
 
     private final Logger log = LoggerFactory.getLogger(getClass());
 
-    private final InventoryBackofficeServiceMapper inventoryBackofficeServiceMapper =
-            InventoryBackofficeServiceMapper.INSTANCE;
-
     private final InventoryPositionRepository inventoryPositionRepository;
 
     private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
