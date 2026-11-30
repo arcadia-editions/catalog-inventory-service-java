@@ -18,10 +18,10 @@ public class InventoryApiIntegrationTest extends BaseWebTestClientTest {
     public void testReserveStock_201() {
         String requestBody = """
             {
-              "orderId" : "orderId-sfqy1mxb32dsgwr1u8",
+              "orderId" : "ORD-IT-NEW",
               "items" : [ {
-                "sku" : "sku-jw7ozybzsxa4a8syz1",
-                "quantity" : 92
+                "sku" : "SKU-002",
+                "quantity" : 2
               } ]
             }
         """;
@@ -39,21 +39,15 @@ public class InventoryApiIntegrationTest extends BaseWebTestClientTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .expectBody()
                 .jsonPath("$.outcome")
-                .isNotEmpty()
-                .jsonPath("$.reserved")
-                .isNotEmpty()
+                .isEqualTo("RESERVED")
                 .jsonPath("$.reserved.orderId")
-                .isNotEmpty()
+                .isEqualTo("ORD-IT-NEW")
                 .jsonPath("$.reserved.expiresAt")
                 .isNotEmpty()
-                .jsonPath("$.reserved.reservations")
-                .isNotEmpty()
+                .jsonPath("$.reserved.reservations.length()")
+                .isEqualTo(1)
                 .jsonPath("$.unavailable")
-                .isNotEmpty()
-                .jsonPath("$.unavailable.orderId")
-                .isNotEmpty()
-                .jsonPath("$.unavailable.unavailableItems")
-                .isNotEmpty();
+                .doesNotExist();
     }
 
     /**

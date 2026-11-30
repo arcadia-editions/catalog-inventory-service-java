@@ -22,7 +22,10 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
     protected final Clock clock = TestClock.FIXED;
 
     protected final InventoryServiceImpl inventoryService = new InventoryServiceImpl(
-            stockReservationRepository(), eventsProducerInMemoryContext.inventoryEventsProducer(), clock);
+            stockReservationRepository(),
+            inventoryPositionRepository(),
+            eventsProducerInMemoryContext.inventoryEventsProducer(),
+            clock);
     protected final InventoryBackofficeServiceImpl inventoryBackofficeService = new InventoryBackofficeServiceImpl(
             inventoryPositionRepository(), eventsProducerInMemoryContext.inventoryBackofficeEventsProducer(), clock);
 

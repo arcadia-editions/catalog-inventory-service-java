@@ -23,11 +23,15 @@ import org.springframework.transaction.annotation.Transactional;
 @org.jspecify.annotations.NullMarked
 public class InventoryServiceImpl implements InventoryService {
 
+    private static final Duration RESERVATION_TTL = Duration.ofMinutes(10);
+
     private final Logger log = LoggerFactory.getLogger(getClass());
 
     private final InventoryServiceMapper inventoryServiceMapper = InventoryServiceMapper.INSTANCE;
 
     private final StockReservationRepository stockReservationRepository;
+
+    private final InventoryPositionRepository inventoryPositionRepository;
 
     private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
     private final InventoryEventsProducer eventsProducer;
@@ -40,9 +44,11 @@ public class InventoryServiceImpl implements InventoryService {
      */
     public InventoryServiceImpl(
             StockReservationRepository stockReservationRepository,
+            InventoryPositionRepository inventoryPositionRepository,
             InventoryEventsProducer eventsProducer,
             Clock clock) {
         this.stockReservationRepository = stockReservationRepository;
+        this.inventoryPositionRepository = inventoryPositionRepository;
         this.eventsProducer = eventsProducer;
         this.clock = clock;
     }
@@ -55,9 +61,56 @@ public class InventoryServiceImpl implements InventoryService {
 
         log.debug("Request reserveStock: {}", input);
 
-        var stockReservation = inventoryServiceMapper.update(new StockReservation(), input);
-        // TODO: implement this method
-        return inventoryServiceMapper.asReserveStockResult(stockReservation);
+        if (!stockReservationRepository.findByOrderId(input.getOrderId()).isEmpty()) {
+            throw new IllegalStateException("Order " + input.getOrderId() + " already has reservations");
+        }
+
+        // availability is checked against the sum of the lines of each sku (ADR 0002)
+        Map<String, Integer> requested = new LinkedHashMap<>();
+        input.getItems().forEach(item -> requested.merge(item.getSku(), item.getQuantity(), Integer::sum));
+        Map<String, InventoryPosition> positions = new HashMap<>();
+        requested.forEach((sku, quantity) -> {
+            var position = inventoryPositionRepository.findBySku(sku).orElse(null);
+            if (position == null || position.getAvailableQuantity() < quantity) {
+                // TODO T-12: answer UNAVAILABLE with the short lines
+                throw new IllegalStateException("Not enough stock of " + sku + " for order " + input.getOrderId());
+            }
+            positions.put(sku, position);
+        });
+
+        var reservedAt = clock.instant();
+        var expiresAt = reservedAt.plus(RESERVATION_TTL);
+        var reservations = input.getItems().stream()
+                .map(item -> new StockReservation()
+                        .setReservationId(UuidV7.next(reservedAt).toString())
+                        .setOrderId(input.getOrderId())
+                        .setSku(item.getSku())
+                        .setQuantity(item.getQuantity())
+                        .setStatus(ReservationStatus.RESERVED)
+                        .setReservedAt(reservedAt)
+                        .setExpiresAt(expiresAt))
+                .toList();
+        requested.forEach((sku, quantity) -> {
+            var position = positions.get(sku);
+            position.setAvailableQuantity(position.getAvailableQuantity() - quantity);
+            position.setReservedQuantity(position.getReservedQuantity() + quantity);
+        });
+        inventoryPositionRepository.saveAll(positions.values());
+        var saved = stockReservationRepository.saveAll(reservations);
+
+        var lines = saved.stream()
+                .map(r -> new StockReservedLine()
+                        .setReservationId(r.getReservationId())
+                        .setSku(r.getSku())
+                        .setQuantity(r.getQuantity())
+                        .setReservedAt(r.getReservedAt()))
+                .toList();
+        return new ReserveStockResult()
+                .setOutcome(ReserveStockOutcome.RESERVED)
+                .setReserved(new StockReservedResult()
+                        .setOrderId(input.getOrderId())
+                        .setExpiresAt(expiresAt)
+                        .setReservations(lines));
     }
 
     public List<StockReservation> releaseStock(ReleaseStockInput input) {
