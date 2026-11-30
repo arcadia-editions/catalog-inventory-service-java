@@ -6,6 +6,7 @@ import com.arcadiaeditions.catalog.inventory.core.domain.*;
 import com.arcadiaeditions.catalog.inventory.core.inbound.*;
 import com.arcadiaeditions.catalog.inventory.core.inbound.dtos.*;
 import com.arcadiaeditions.catalog.inventory.core.outbound.jpa.*;
+import com.arcadiaeditions.catalog.inventory.core.outbound.payments.*;
 // import com.arcadiaeditions.catalog.inventory.events.avro.*;
 import java.math.*;
 import java.time.*;
@@ -33,6 +34,8 @@ public class InventoryServiceImpl implements InventoryService {
 
     private final InventoryPositionRepository inventoryPositionRepository;
 
+    private final PaymentsProcessingClient paymentsProcessingClient;
+
     private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
     private final InventoryEventsProducer eventsProducer;
 
@@ -46,10 +49,12 @@ public class InventoryServiceImpl implements InventoryService {
             StockReservationRepository stockReservationRepository,
             InventoryPositionRepository inventoryPositionRepository,
             InventoryEventsProducer eventsProducer,
+            PaymentsProcessingClient paymentsProcessingClient,
             Clock clock) {
         this.stockReservationRepository = stockReservationRepository;
         this.inventoryPositionRepository = inventoryPositionRepository;
         this.eventsProducer = eventsProducer;
+        this.paymentsProcessingClient = paymentsProcessingClient;
         this.clock = clock;
     }
 
@@ -163,26 +168,44 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     public List<StockReservation> expireReservation(ExpireReservationInput input) {
-        // TODO: call PaymentsProcessingZdl PaymentsProcessingService.getPaymentStatus(GetPaymentStatusInput) ->
-        // GetPaymentStatusResult
 
         log.debug("Request expireReservation: {}", input);
 
-        // TODO CUSTOM_REQUIRED: load the StockReservation(s) this transition applies to, e.g. by a correlation key in
-        // the input
-        List<StockReservation> stockReservations = List.of();
-        stockReservations.forEach(existingStockReservation -> {
-            StockReservationTransitions.ensureCanExpireReservation(existingStockReservation);
-            inventoryServiceMapper.update(existingStockReservation, input);
-            existingStockReservation.setStatus(ReservationStatus.RELEASED);
+        var reserved = stockReservationRepository.findByOrderId(input.getOrderId()).stream()
+                .filter(r -> r.getStatus() == ReservationStatus.RESERVED)
+                .toList();
+        if (reserved.isEmpty()) {
+            // late fire: no RESERVED line, no payments call, no change, no event
+            return reserved;
+        }
+        if (!(paymentsProcessingClient.getPaymentStatus(input.getOrderId())
+                instanceof PaymentStatusResult.NoPaymentResult)) {
+            // PaymentStartedResult: payment owns the end, nothing happens
+            return reserved;
+        }
+        reserved.forEach(StockReservationTransitions::ensureCanExpireReservation);
+
+        var releasedAt = clock.instant();
+        // counters per sku (ADR 0002): from RESERVED available+q reserved-q
+        Map<String, InventoryPosition> bySku = new HashMap<>();
+        reserved.forEach(r -> {
+            var position = bySku.computeIfAbsent(
+                    r.getSku(),
+                    sku -> inventoryPositionRepository.findBySku(sku).orElseThrow());
+            position.setAvailableQuantity(position.getAvailableQuantity() + r.getQuantity());
+            position.setReservedQuantity(position.getReservedQuantity() - r.getQuantity());
+            r.setStatus(ReservationStatus.RELEASED);
+            r.setReleasedAt(releasedAt);
+            r.setReleaseReason(StockReleaseReason.RESERVATION_EXPIRED);
         });
-        stockReservations = stockReservationRepository.saveAll(stockReservations);
-        // emit events
-        stockReservations.forEach(eventSource -> {
-            var stockReleased = eventsMapper.asStockReleased(eventSource);
-            eventsProducer.onStockReleased(stockReleased);
-        });
-        return stockReservations;
+        inventoryPositionRepository.saveAll(bySku.values());
+        var saved = stockReservationRepository.saveAll(reserved);
+
+        eventsProducer.onStockReleased(
+                eventsMapper.asStockReleased(
+                        input.getOrderId(), StockReleaseReason.RESERVATION_EXPIRED, releasedAt, saved),
+                new InventoryEventsProducer.StockReleasedHeaders());
+        return saved;
     }
 
     public ConfirmStockReservationResult confirmStockReservation(ConfirmStockReservationInput input) {
