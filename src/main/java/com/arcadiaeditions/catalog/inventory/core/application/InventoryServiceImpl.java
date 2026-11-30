@@ -157,21 +157,51 @@ public class InventoryServiceImpl implements InventoryService {
 
         log.debug("Request confirmStockReservation: {}", input);
 
-        // TODO CUSTOM_REQUIRED: load the StockReservation this transition applies to, e.g. by a correlation key in the
-        // input
-        Optional<StockReservation> foundStockReservation = Optional.empty();
-        var stockReservation = foundStockReservation
-                .map(existingStockReservation -> {
-                    StockReservationTransitions.ensureCanConfirmStockReservation(existingStockReservation);
-                    inventoryServiceMapper.update(existingStockReservation, input);
-                    existingStockReservation.setStatus(ReservationStatus.CONFIRMED);
-                    return existingStockReservation;
-                })
-                .map(stockReservationRepository::save)
-                .orElseThrow();
-        // emit events
-        var stockReservationConfirmed = eventsMapper.asStockReservationConfirmed(input);
-        eventsProducer.onStockReservationConfirmed(stockReservationConfirmed);
-        return inventoryServiceMapper.asConfirmStockReservationResult(stockReservation);
+        var reservations = stockReservationRepository.findByOrderId(input.getOrderId());
+        if (reservations.isEmpty()) {
+            // ADR 0002: an orderId with no reservations is not held
+            return notHeld(input.getOrderId());
+        }
+        if (reservations.stream().allMatch(r -> r.getStatus() == ReservationStatus.CONFIRMED)) {
+            // redelivery: no change, no event
+            return confirmed(input.getOrderId(), reservations.get(0).getConfirmedAt());
+        }
+        // TODO T-23: NOT_HELD when some line is not RESERVED (here the guard throws)
+        reservations.forEach(StockReservationTransitions::ensureCanConfirmStockReservation);
+
+        var confirmedAt = clock.instant();
+        reservations.forEach(r -> {
+            r.setStatus(ReservationStatus.CONFIRMED);
+            r.setConfirmedAt(confirmedAt);
+        });
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        reservations.forEach(r -> quantities.merge(r.getSku(), r.getQuantity(), Integer::sum));
+        var positions = new ArrayList<InventoryPosition>();
+        quantities.forEach((sku, quantity) -> {
+            var position = inventoryPositionRepository.findBySku(sku).orElseThrow();
+            position.setReservedQuantity(position.getReservedQuantity() - quantity);
+            position.setSoldQuantity(position.getSoldQuantity() + quantity);
+            positions.add(position);
+        });
+        inventoryPositionRepository.saveAll(positions);
+        var saved = stockReservationRepository.saveAll(reservations);
+
+        eventsProducer.onStockReservationConfirmed(
+                eventsMapper.asStockReservationConfirmed(input.getOrderId(), confirmedAt, saved));
+        return confirmed(input.getOrderId(), confirmedAt);
+    }
+
+    private ConfirmStockReservationResult confirmed(String orderId, Instant confirmedAt) {
+        return new ConfirmStockReservationResult()
+                .setOutcome(ConfirmStockReservationOutcome.CONFIRMED)
+                .setConfirmed(new StockReservationConfirmedResult()
+                        .setOrderId(orderId)
+                        .setConfirmedAt(confirmedAt));
+    }
+
+    private ConfirmStockReservationResult notHeld(String orderId) {
+        return new ConfirmStockReservationResult()
+                .setOutcome(ConfirmStockReservationOutcome.NOT_HELD)
+                .setNotHeld(new StockReservationNotHeldResult().setOrderId(orderId));
     }
 }

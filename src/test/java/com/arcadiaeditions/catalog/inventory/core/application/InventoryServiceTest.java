@@ -110,6 +110,83 @@ class InventoryServiceTest {
     }
 
     @Test
-    void confirmStockReservationTest() { // TODO: implement this test
+    void confirmStockReservationTest() {
+        var positions = context.inventoryPositionRepository();
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+
+        var result = inventoryService.confirmStockReservation(new ConfirmStockReservationInput().setOrderId("ORD-002"));
+
+        var now = TestClock.NOW;
+        assertEquals(ConfirmStockReservationOutcome.CONFIRMED, result.getOutcome());
+        assertNull(result.getNotHeld());
+        assertEquals("ORD-002", result.getConfirmed().getOrderId());
+        assertEquals(now, result.getConfirmed().getConfirmedAt());
+
+        var saved = stockReservationRepository.findByOrderId("ORD-002");
+        assertEquals(2, saved.size());
+        saved.forEach(r -> {
+            assertEquals(ReservationStatus.CONFIRMED, r.getStatus());
+            assertEquals(now, r.getConfirmedAt());
+        });
+
+        var sku2 = positions.findBySku("SKU-002").orElseThrow();
+        assertEquals(97, sku2.getAvailableQuantity());
+        assertEquals(3 - 2, sku2.getReservedQuantity());
+        assertEquals(0 + 2, sku2.getSoldQuantity());
+        var sku3 = positions.findBySku("SKU-003").orElseThrow();
+        assertEquals(8, sku3.getAvailableQuantity());
+        assertEquals(1 - 1, sku3.getReservedQuantity());
+        assertEquals(1 + 1, sku3.getSoldQuantity());
+
+        var events = producer.getOnStockReservationConfirmedCapturedMessages();
+        assertEquals(1, events.size());
+        var event = (com.arcadiaeditions.catalog.inventory.events.avro.StockReservationConfirmed)
+                events.get(0).getPayload();
+        assertEquals("ORD-002", event.getOrderId().toString());
+        assertEquals(now.toString(), event.getConfirmedAt().toString());
+        assertEquals(2, event.getItems().size());
+        assertEquals(
+                java.util.Set.of("SKU-002", "SKU-003"),
+                event.getItems().stream().map(i -> i.getSku().toString()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(
+                java.util.Set.of(2, 1),
+                event.getItems().stream()
+                        .map(
+                                com.arcadiaeditions.catalog.inventory.events.avro.StockReservationConfirmedItem
+                                        ::getQuantity)
+                        .collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    void confirmStockReservationRedeliveryTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+
+        var result = inventoryService.confirmStockReservation(new ConfirmStockReservationInput().setOrderId("ORD-001"));
+
+        assertEquals(ConfirmStockReservationOutcome.CONFIRMED, result.getOutcome());
+        assertEquals("ORD-001", result.getConfirmed().getOrderId());
+        assertEquals(
+                Instant.parse("2026-09-26T13:05:00Z"), result.getConfirmed().getConfirmedAt());
+        var line = stockReservationRepository.findByOrderId("ORD-001").get(0);
+        assertEquals(ReservationStatus.CONFIRMED, line.getStatus());
+        assertEquals(Instant.parse("2026-09-26T13:05:00Z"), line.getConfirmedAt());
+        var sku1 = context.inventoryPositionRepository().findBySku("SKU-001").orElseThrow();
+        assertEquals(9, sku1.getAvailableQuantity());
+        assertEquals(0, sku1.getReservedQuantity());
+        assertEquals(1, sku1.getSoldQuantity());
+        assertTrue(producer.getOnStockReservationConfirmedCapturedMessages().isEmpty());
+    }
+
+    @Test
+    void confirmStockReservationUnknownOrderNotHeldTest() {
+        var producer = context.getEventsProducerInMemoryContext().inventoryEventsProducer();
+
+        var result =
+                inventoryService.confirmStockReservation(new ConfirmStockReservationInput().setOrderId("ORD-NONE"));
+
+        assertEquals(ConfirmStockReservationOutcome.NOT_HELD, result.getOutcome());
+        assertNull(result.getConfirmed());
+        assertEquals("ORD-NONE", result.getNotHeld().getOrderId());
+        assertTrue(producer.getOnStockReservationConfirmedCapturedMessages().isEmpty());
     }
 }
