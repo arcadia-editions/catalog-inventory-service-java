@@ -55,7 +55,7 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
 path: StartOrderCheckout > startOrderCheckout > reserveStock[StockReservedResult] > OrderCreated
       > authorizePayment[authorized] > PaymentAuthorized > confirmOrder > confirmStockReservation[confirmed]
       > StockReservationConfirmed > OrderConfirmed > ... > end completed
-review: [ ]
+review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/reports/review-S1.md)
 
 - [x] T-09 bounded AFK reserveStock reserved: every line has the stock, one RESERVED reservation per line (reservationId a UUIDv7 per T-05, reservedAt from the Clock, expiresAt = reservedAt + 10 min), counters per T-06, persist, answer RESERVED with the lines and expiresAt; an orderId that already has reservations throws (T-07); the same sku on several lines: one reservation per line, availability checked against their sum (ADR 0002)
       done: claude-sonnet sonnet
@@ -100,8 +100,9 @@ review: [ ]
 - [ ] T-13 bounded AFK Flow test stockGone (catalog side): POST reserve with SKU-004 answers UNAVAILABLE, no StockReservation row, counters unchanged
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-343
       test data: data.sql (C-13, C-14)
-      tests: PlaceOrderFlowStockGoneTest
+      tests: PlaceOrderFlowStockGoneIT
       blocked by: T-12
+      note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
 
 ## S3 orderCancelled (payment compensation)
 path: ... > PaymentDeclined | PaymentRetryExhausted | PaymentVoided | PaymentVoidFailed > releaseStock > StockReleased
@@ -132,13 +133,15 @@ review: [ ]
 - [ ] T-17 bounded AFK Flow test orderCancelled, void refused (catalog side): a PaymentVoidFailed message releases a CONFIRMED order (C-12 shape) and publishes StockReleased PAYMENT_VOID_FAILED; redelivered, it publishes nothing
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-344
       test data: data.sql (C-10, C-12, C-03)
-      tests: PlaceOrderFlowCancelledTest#voidFailed
+      tests: PlaceOrderFlowCancelledIT#voidFailed
       blocked by: T-15
+      note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
 - [ ] T-18 bounded AFK Flow test orderCancelled, other causes (catalog side): PaymentDeclined, PaymentRetryExhausted (from RESERVED), PaymentVoided (from CONFIRMED) publish StockReleased with their reason
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:255-266, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-344
       test data: data.sql (C-02, C-04, C-07, C-08, C-09, C-12)
-      tests: PlaceOrderFlowCancelledTest
+      tests: PlaceOrderFlowCancelledIT
       blocked by: T-16, T-17
+      note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
 
 ## S4 orderCancelled (reservation expired)
 path: ReservationExpired (10 minutes after OrderCreated) > expireReservation > getPaymentStatus[NoPaymentResult]
@@ -163,8 +166,9 @@ review: [ ]
 - [ ] T-22 bounded AFK Flow test reservation expired (catalog side): with NO_PAYMENT the timer releases C-11 and publishes StockReleased RESERVATION_EXPIRED; with STARTED it releases nothing; C-02 is not touched before its deadline
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:268-297, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-344
       test data: data.sql (C-02, C-06, C-11)
-      tests: PlaceOrderFlowReservationExpiredTest
+      tests: PlaceOrderFlowReservationExpiredIT
       blocked by: T-21
+      note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
 
 ## S5 late authorization rejected
 path: ... > PaymentAuthorized (after expiry) > confirmOrder > confirmStockReservation[StockReservationNotHeldResult]
@@ -179,8 +183,9 @@ review: [ ]
 - [ ] T-24 bounded AFK Flow test late authorization (catalog side): POST confirm for C-05 answers NOT_HELD and publishes nothing; the release that follows (PaymentVoidFailed for C-05) is a no-op
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:147-176, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:262-266
       test data: data.sql (C-05, C-06)
-      tests: PlaceOrderFlowLateAuthorizationTest
+      tests: PlaceOrderFlowLateAuthorizationIT
       blocked by: T-15, T-23
+      note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
 
 ## S6 backoffice (outside the flow)
 review: [ ]
