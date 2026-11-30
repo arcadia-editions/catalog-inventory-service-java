@@ -187,7 +187,8 @@ public class InventoryServiceImpl implements InventoryService {
         var saved = stockReservationRepository.saveAll(reservations);
 
         eventsProducer.onStockReservationConfirmed(
-                eventsMapper.asStockReservationConfirmed(input.getOrderId(), confirmedAt, saved));
+                eventsMapper.asStockReservationConfirmed(input.getOrderId(), confirmedAt, saved),
+                new InventoryEventsProducer.StockReservationConfirmedHeaders());
         return confirmed(input.getOrderId(), confirmedAt);
     }
 
