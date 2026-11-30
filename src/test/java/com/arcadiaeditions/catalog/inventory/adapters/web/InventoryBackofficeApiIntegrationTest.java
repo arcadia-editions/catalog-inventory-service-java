@@ -54,9 +54,10 @@ public class InventoryBackofficeApiIntegrationTest extends BaseWebTestClientTest
      */
     @Test
     public void testCreateInventoryPosition_400() {
+        // sku is required (@NotNull on CreateInventoryPositionInputDTO). Null is an invalid request.
         String requestBody = """
             {
-              "sku" : "sku-lm",
+              "sku" : null,
               "initialQuantity" : 83
             }
         """;
@@ -118,15 +119,17 @@ public class InventoryBackofficeApiIntegrationTest extends BaseWebTestClientTest
      */
     @Test
     public void testReceiveStock_400() {
+        // quantity is required (@NotNull on ReceiveStockInputDTO). Null is an invalid request.
+        // Path sku must be non-empty or the route does not match (404).
         String requestBody = """
             {
               "sku" : "sku-h",
-              "quantity" : 29,
+              "quantity" : null,
               "reason" : "reason-52zqb3h20n34euge97c",
               "reference" : "reference-vhyjl0xokd"
             }
         """;
-        var sku = "";
+        var sku = "SKU-001";
 
         webTestClient
                 .method(POST)
@@ -185,15 +188,17 @@ public class InventoryBackofficeApiIntegrationTest extends BaseWebTestClientTest
      */
     @Test
     public void testAdjustStock_400() {
+        // reason is required (@NotNull on AdjustStockInputDTO). Null is an invalid request.
+        // Path sku must be non-empty or the route does not match (404).
         String requestBody = """
             {
               "sku" : "sku-yuq2m13vqikei45alb9qkf",
               "quantityDelta" : 80,
-              "reason" : "MANUAL_CORRECTION",
+              "reason" : null,
               "reference" : "reference-9svt"
             }
         """;
-        var sku = "";
+        var sku = "SKU-001";
 
         webTestClient
                 .method(POST)

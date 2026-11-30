@@ -61,9 +61,10 @@ public class InventoryApiIntegrationTest extends BaseWebTestClientTest {
      */
     @Test
     public void testReserveStock_400() {
+        // orderId is required (@NotNull on ReserveStockInputDTO). Null is an invalid request.
         String requestBody = """
             {
-              "orderId" : "orderId-7ck79bqpdwxuveqykl",
+              "orderId" : null,
               "items" : [ {
                 "sku" : "sku-kc38rm",
                 "quantity" : 41
@@ -124,9 +125,10 @@ public class InventoryApiIntegrationTest extends BaseWebTestClientTest {
      */
     @Test
     public void testConfirmStockReservation_400() {
+        // orderId is required (@NotNull on ConfirmStockReservationInputDTO). Null is an invalid request.
         String requestBody = """
             {
-              "orderId" : "orderId-90ntfvsi3"
+              "orderId" : null
             }
         """;
 
