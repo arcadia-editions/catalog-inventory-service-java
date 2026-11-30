@@ -168,12 +168,13 @@ review: [ ]
       test data: stub-driven (no row): the stub answers NO_PAYMENT / STARTED for C-11 by orderId
       tests: PaymentsProcessingClientStubTest
       blocked by: T-01
-- [/] T-20 bounded AFK expireReservation: load the RESERVED lines of the order; none: no-op, no event (late fire); call getPaymentStatus; NO_PAYMENT: RELEASED RESERVATION_EXPIRED + releasedAt, counters per T-06, persist, one StockReleased; STARTED: nothing
+- [x] T-20 bounded AFK expireReservation: load the RESERVED lines of the order; none: no-op, no event (late fire); call getPaymentStatus; NO_PAYMENT: RELEASED RESERVATION_EXPIRED + releasedAt, counters per T-06, persist, one StockReleased; STARTED: nothing
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:268-297, ../catalog-inventory-api/domain-model.zdl:105-107, ../catalog-inventory-api/domain-model.zdl:181-189
       test data: data.sql (C-11 past deadline, C-03 and C-06 late fire)
       tests: InventoryServiceTest#expireReservationTest
       blocked by: T-14, T-19
-- [ ] T-21 advanced AFK ReservationExpired timer: a scheduler on StockReservation.expiresAt with the injected Clock that runs expireReservation once per order whose RESERVED lines are past their deadline (channel reservation-expired-event-v1 as the ZDL @timer names it), disabled in tests by a property; same shape as the modulith's ReservationExpiredScheduler
+- [/] T-21 advanced AFK ReservationExpired timer: a scheduler on StockReservation.expiresAt with the injected Clock that runs expireReservation once per order whose RESERVED lines are past their deadline (channel reservation-expired-event-v1 as the ZDL @timer names it), disabled in tests by a property; same shape as the modulith's ReservationExpiredScheduler
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:268-278, ../catalog-inventory-api/domain-model.zdl:181-189
       test data: data.sql (C-11 past deadline, C-02 before deadline)
       tests: ReservationExpiredSchedulerTest
