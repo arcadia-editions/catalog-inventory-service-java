@@ -162,12 +162,13 @@ path: ReservationExpired (10 minutes after OrderCreated) > expireReservation > g
       > StockReleased > cancelOrder > OrderCancelled > end orderCancelled; getPaymentStatus[PaymentStartedResult]: no release
 review: [ ]
 
-- [/] T-19 advanced AFK Outbound port for payments getPaymentStatus (POST /payments/status) with its REST client generated from payments-processing service-all 0.2.0 openapi.yml (not main; see docs/backlog/http-clients.md), and an in-memory stub for tests (NO_PAYMENT / STARTED by orderId)
+- [x] T-19 advanced AFK Outbound port for payments getPaymentStatus (POST /payments/status) with its REST client generated from payments-processing service-all 0.2.0 openapi.yml (not main; see docs/backlog/http-clients.md), and an in-memory stub for tests (NO_PAYMENT / STARTED by orderId)
+      done: claude-opus opus
       model: ../catalog-inventory-api/domain-model.zdl:187, ../payments-processing-api/domain-model.zdl:196-198, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:293-297
       test data: stub-driven (no row): the stub answers NO_PAYMENT / STARTED for C-11 by orderId
       tests: PaymentsProcessingClientStubTest
       blocked by: T-01
-- [ ] T-20 bounded AFK expireReservation: load the RESERVED lines of the order; none: no-op, no event (late fire); call getPaymentStatus; NO_PAYMENT: RELEASED RESERVATION_EXPIRED + releasedAt, counters per T-06, persist, one StockReleased; STARTED: nothing
+- [/] T-20 bounded AFK expireReservation: load the RESERVED lines of the order; none: no-op, no event (late fire); call getPaymentStatus; NO_PAYMENT: RELEASED RESERVATION_EXPIRED + releasedAt, counters per T-06, persist, one StockReleased; STARTED: nothing
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:268-297, ../catalog-inventory-api/domain-model.zdl:105-107, ../catalog-inventory-api/domain-model.zdl:181-189
       test data: data.sql (C-11 past deadline, C-03 and C-06 late fire)
       tests: InventoryServiceTest#expireReservationTest
