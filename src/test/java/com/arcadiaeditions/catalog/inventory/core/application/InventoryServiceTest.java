@@ -86,6 +86,42 @@ class InventoryServiceTest {
     }
 
     @Test
+    void reserveStockUnavailableTest() {
+        var positions = context.inventoryPositionRepository();
+        var input = new ReserveStockInput()
+                .setOrderId("ORD-NO-STOCK")
+                .setItems(java.util.List.of(
+                        new ReserveStockItemInput().setSku("SKU-002").setQuantity(2),
+                        new ReserveStockItemInput().setSku("SKU-004").setQuantity(1),
+                        new ReserveStockItemInput().setSku("SKU-005").setQuantity(2),
+                        new ReserveStockItemInput().setSku("SKU-099").setQuantity(3)));
+
+        var result = inventoryService.reserveStock(input);
+
+        assertEquals(ReserveStockOutcome.UNAVAILABLE, result.getOutcome());
+        assertNull(result.getReserved());
+        assertEquals("ORD-NO-STOCK", result.getUnavailable().getOrderId());
+        var items = result.getUnavailable().getUnavailableItems();
+        assertEquals(
+                java.util.List.of("SKU-004", "SKU-005", "SKU-099"),
+                items.stream().map(StockUnavailableLine::getSku).toList());
+        assertEquals(
+                java.util.List.of(1, 2, 3),
+                items.stream().map(StockUnavailableLine::getRequestedQuantity).toList());
+        assertEquals(
+                java.util.List.of(0, 1, 0),
+                items.stream().map(StockUnavailableLine::getAvailableQuantity).toList());
+
+        assertTrue(stockReservationRepository.findByOrderId("ORD-NO-STOCK").isEmpty());
+        var sku2 = positions.findBySku("SKU-002").orElseThrow();
+        assertEquals(97, sku2.getAvailableQuantity());
+        assertEquals(3, sku2.getReservedQuantity());
+        var sku5 = positions.findBySku("SKU-005").orElseThrow();
+        assertEquals(1, sku5.getAvailableQuantity());
+        assertEquals(0, sku5.getReservedQuantity());
+    }
+
+    @Test
     void reserveStockOrderWithReservationsThrowsTest() {
         var input = new ReserveStockInput()
                 .setOrderId("ORD-002")

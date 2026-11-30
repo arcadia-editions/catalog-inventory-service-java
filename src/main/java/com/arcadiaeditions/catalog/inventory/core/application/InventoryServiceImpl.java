@@ -65,14 +65,27 @@ public class InventoryServiceImpl implements InventoryService {
         Map<String, Integer> requested = new LinkedHashMap<>();
         input.getItems().forEach(item -> requested.merge(item.getSku(), item.getQuantity(), Integer::sum));
         Map<String, InventoryPosition> positions = new HashMap<>();
+        List<StockUnavailableLine> shortLines = new ArrayList<>();
         requested.forEach((sku, quantity) -> {
             var position = inventoryPositionRepository.findBySku(sku).orElse(null);
-            if (position == null || position.getAvailableQuantity() < quantity) {
-                // TODO T-12: answer UNAVAILABLE with the short lines
-                throw new IllegalStateException("Not enough stock of " + sku + " for order " + input.getOrderId());
+            int available = position == null ? 0 : position.getAvailableQuantity();
+            if (available < quantity) {
+                shortLines.add(new StockUnavailableLine()
+                        .setSku(sku)
+                        .setRequestedQuantity(quantity)
+                        .setAvailableQuantity(available));
+            } else {
+                positions.put(sku, position);
             }
-            positions.put(sku, position);
         });
+        if (!shortLines.isEmpty()) {
+            // no reservation, no counter change
+            return new ReserveStockResult()
+                    .setOutcome(ReserveStockOutcome.UNAVAILABLE)
+                    .setUnavailable(new StockUnavailableResult()
+                            .setOrderId(input.getOrderId())
+                            .setUnavailableItems(shortLines));
+        }
 
         var reservedAt = clock.instant();
         var expiresAt = reservedAt.plus(RESERVATION_TTL);
