@@ -33,13 +33,23 @@ public class InventoryBackofficeServiceImpl implements InventoryBackofficeServic
     private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
     private final InventoryBackofficeEventsProducer eventsProducer;
 
+    /** receivedAt, adjustedAt. */
+    private final Clock clock;
+
     /**
      * Constructor.
      */
     public InventoryBackofficeServiceImpl(
-            InventoryPositionRepository inventoryPositionRepository, InventoryBackofficeEventsProducer eventsProducer) {
+            InventoryPositionRepository inventoryPositionRepository,
+            InventoryBackofficeEventsProducer eventsProducer,
+            Clock clock) {
         this.inventoryPositionRepository = inventoryPositionRepository;
         this.eventsProducer = eventsProducer;
+        this.clock = clock;
+    }
+
+    Clock clock() {
+        return clock;
     }
 
     public InventoryPosition createInventoryPosition(CreateInventoryPositionInput input) {

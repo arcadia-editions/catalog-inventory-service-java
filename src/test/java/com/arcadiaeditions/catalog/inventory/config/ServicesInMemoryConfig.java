@@ -4,6 +4,7 @@ import com.arcadiaeditions.catalog.inventory.asyncapi.provider.*;
 import com.arcadiaeditions.catalog.inventory.core.application.*;
 import com.arcadiaeditions.catalog.inventory.core.domain.*;
 import com.arcadiaeditions.catalog.inventory.core.inbound.*;
+import java.time.Clock;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,10 +19,12 @@ public class ServicesInMemoryConfig extends RepositoriesInMemoryConfig {
 
     protected final EventsProducerInMemoryContext eventsProducerInMemoryContext = new EventsProducerInMemoryContext();
 
+    protected final Clock clock = TestClock.FIXED;
+
     protected final InventoryServiceImpl inventoryService = new InventoryServiceImpl(
-            stockReservationRepository(), eventsProducerInMemoryContext.inventoryEventsProducer());
+            stockReservationRepository(), eventsProducerInMemoryContext.inventoryEventsProducer(), clock);
     protected final InventoryBackofficeServiceImpl inventoryBackofficeService = new InventoryBackofficeServiceImpl(
-            inventoryPositionRepository(), eventsProducerInMemoryContext.inventoryBackofficeEventsProducer());
+            inventoryPositionRepository(), eventsProducerInMemoryContext.inventoryBackofficeEventsProducer(), clock);
 
     @Bean
     public <T extends InventoryService> T inventoryService() {

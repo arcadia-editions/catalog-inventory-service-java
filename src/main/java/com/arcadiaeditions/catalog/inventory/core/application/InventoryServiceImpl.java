@@ -32,13 +32,23 @@ public class InventoryServiceImpl implements InventoryService {
     private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
     private final InventoryEventsProducer eventsProducer;
 
+    /** reservedAt, expiresAt, confirmedAt, releasedAt. */
+    private final Clock clock;
+
     /**
      * Constructor.
      */
     public InventoryServiceImpl(
-            StockReservationRepository stockReservationRepository, InventoryEventsProducer eventsProducer) {
+            StockReservationRepository stockReservationRepository,
+            InventoryEventsProducer eventsProducer,
+            Clock clock) {
         this.stockReservationRepository = stockReservationRepository;
         this.eventsProducer = eventsProducer;
+        this.clock = clock;
+    }
+
+    Clock clock() {
+        return clock;
     }
 
     public ReserveStockResult reserveStock(ReserveStockInput input) {
