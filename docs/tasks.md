@@ -19,7 +19,7 @@ The backoffice commands are outside place-order-flow: slice S6 only because thei
 -->
 
 ## S0 Baseline
-review: [ ]
+review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/reports/review-S0.md; SHOULD FIX findings moved to S1 as T-30, T-31)
 
 - [x] T-01 mechanical AFK Generated tests that should pass do: updateTest without Instant.now(), API ITs with a datasource (@EnableDockerCompose in BaseWebTestClientTest)
       done: grok grok-4.7
@@ -57,7 +57,8 @@ path: StartOrderCheckout > startOrderCheckout > reserveStock[StockReservedResult
       > StockReservationConfirmed > OrderConfirmed > ... > end completed
 review: [ ]
 
-- [/] T-09 bounded AFK reserveStock reserved: every line has the stock, one RESERVED reservation per line (reservationId a UUIDv7 per T-05, reservedAt from the Clock, expiresAt = reservedAt + 10 min), counters per T-06, persist, answer RESERVED with the lines and expiresAt; an orderId that already has reservations throws (T-07); the same sku on several lines: one reservation per line, availability checked against their sum (ADR 0002)
+- [x] T-09 bounded AFK reserveStock reserved: every line has the stock, one RESERVED reservation per line (reservationId a UUIDv7 per T-05, reservedAt from the Clock, expiresAt = reservedAt + 10 min), counters per T-06, persist, answer RESERVED with the lines and expiresAt; an orderId that already has reservations throws (T-07); the same sku on several lines: one reservation per line, availability checked against their sum (ADR 0002)
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:94-105, ../catalog-inventory-api/domain-model.zdl:56-67, ../catalog-inventory-api/domain-model.zdl:84-90, ../catalog-inventory-api/domain-model.zdl:131-155, ../catalog-inventory-api/domain-model.zdl:169-171
       test data: data.sql (C-02 for the shape of a reservation; SKU-002, SKU-003 positions)
       tests: InventoryServiceTest#reserveStockTest, InventoryApiControllerTest#reserveStockTest, InventoryApiIntegrationTest#testReserveStock_201
@@ -72,6 +73,15 @@ review: [ ]
       test data: data.sql (C-01, C-02)
       tests: PlaceOrderFlowCompletedTest
       blocked by: T-08, T-09, T-10
+
+- [/] T-31 mechanical AFK Drop the test-only clock() accessors of InventoryServiceImpl and InventoryBackofficeServiceImpl and InventoryServiceTest#holdsTheFixedTestClock: reserveStockTest (T-09) already proves the fixed Clock through reservedAt and expiresAt
+      fixes: .zenwave/handoff/place-order-flow/reports/review-S0.md (standards axis, SHOULD FIX)
+      tests: InventoryServiceTest, InventoryBackofficeServiceTest
+      blocked by: T-09
+- [ ] T-30 mechanical AFK StreamBindingsIntegrationTest asserts the bindings by the generated producers' binding-name fields (DefaultInventoryEventsProducer.onStockReleasedBindingName, onStockReservationConfirmedBindingName; DefaultInventoryBackofficeEventsProducer.onStockReceivedBindingName, onStockAdjustedBindingName), not hard-coded names; its Javadoc stops claiming it uses C-02 / C-12
+      fixes: .zenwave/handoff/place-order-flow/reports/review-S0.md (model axis, SHOULD FIX)
+      tests: StreamBindingsIntegrationTest
+      blocked by: T-08
 
 ## S2 stockGone
 path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableResult] > StockUnavailable
