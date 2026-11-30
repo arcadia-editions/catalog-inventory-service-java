@@ -1,0 +1,83 @@
+package com.arcadiaeditions.catalog.inventory.infrastructure.kafka;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.arcadiaeditions.catalog.inventory.config.DockerComposeInitializer;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cloud.stream.config.BindingProperties;
+import org.springframework.cloud.stream.config.BindingServiceProperties;
+import org.springframework.core.env.Environment;
+import org.springframework.test.context.ActiveProfiles;
+
+/**
+ * Bindings for the outbox producers and the PaymentVoidFailed consumer (T-08, ADR 0003, ADR 0004).
+ *
+ * <p>Commands are still TODOs, so nothing is published. The test profile loads data.sql: C-02 (ORD-002, RESERVED) is a
+ * reservation a later command would publish, C-12 (ORD-012, CONFIRMED) is the order a PaymentVoidFailed message would
+ * release. This checks the destinations and the Confluent serializer config the binder will use.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@ActiveProfiles("test")
+@DockerComposeInitializer.EnableDockerCompose
+class StreamBindingsIntegrationTest {
+
+    @Autowired
+    BindingServiceProperties bindings;
+
+    @Autowired
+    Environment environment;
+
+    @Test
+    void bindingsUseAsyncApiAddressesConfluentAvroAndStringKeys() {
+        assertEquals("payment-void-failed-event-v1", environment.getProperty("spring.cloud.function.definition"));
+        String legacyDefinition = environment.getProperty("spring.cloud.stream.function.definition");
+        assertTrue(legacyDefinition == null || !legacyDefinition.contains("on-customer-event"));
+        assertFalse(bindings.getBindings().containsKey("on-customer-event-out"));
+
+        assertProducer("on-stock-released-out", "catalog-inventory.stock-released.event.avro.v1");
+        assertProducer(
+                "on-stock-reservation-confirmed-out", "catalog-inventory.stock-reservation-confirmed.event.avro.v1");
+        assertProducer("on-stock-received-out", "catalog-inventory.stock-received.event.avro.v1");
+        assertProducer("on-stock-adjusted-out", "catalog-inventory.stock-adjusted.event.avro.v1");
+
+        BindingProperties consumed = bindings.getBindings().get("payment-void-failed-event-v1-in-0");
+        assertNotNull(consumed);
+        assertEquals("payments-processing.payment-void-failed.event.avro.v1", consumed.getDestination());
+        assertEquals("catalog_inventory", consumed.getGroup());
+        assertTrue(consumed.getConsumer().isUseNativeDecoding());
+
+        assertEquals(
+                "org.apache.kafka.common.serialization.StringSerializer",
+                environment.getProperty("spring.kafka.producer.key-serializer"));
+        assertEquals(
+                "io.confluent.kafka.serializers.KafkaAvroSerializer",
+                environment.getProperty("spring.kafka.producer.value-serializer"));
+        assertEquals(
+                "org.apache.kafka.common.serialization.StringDeserializer",
+                environment.getProperty("spring.kafka.consumer.key-deserializer"));
+        assertEquals(
+                "io.confluent.kafka.serializers.KafkaAvroDeserializer",
+                environment.getProperty("spring.kafka.consumer.value-deserializer"));
+        assertEquals("http://localhost:8081", environment.getProperty("spring.kafka.properties.schema.registry.url"));
+        assertEquals("true", environment.getProperty("spring.kafka.properties.specific.avro.reader"));
+        assertNull(environment.getProperty("spring.kafka.properties.value.subject.name.strategy"));
+
+        // T-16 owns the other three consumers. Their stubs stay, and they are not bound.
+        assertFalse(bindings.getBindings().containsKey("payment-declined-event-v1-in-0"));
+        assertFalse(bindings.getBindings().containsKey("payment-retry-exhausted-event-v1-in-0"));
+        assertFalse(bindings.getBindings().containsKey("payment-voided-event-v1-in-0"));
+    }
+
+    private void assertProducer(String bindingName, String destination) {
+        BindingProperties binding = bindings.getBindings().get(bindingName);
+        assertNotNull(binding, bindingName);
+        assertEquals(destination, binding.getDestination(), bindingName);
+        assertTrue(binding.getProducer().isUseNativeEncoding(), bindingName);
+    }
+}
