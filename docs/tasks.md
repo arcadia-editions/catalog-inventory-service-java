@@ -90,7 +90,7 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
 ## S2 stockGone
 path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableResult] > StockUnavailable
       > sendStockUnavailableNotification > end stockGone
-review: [ ]
+review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/reports/review-S2.md; SHOULD FIX moved to S3 as T-32)
 
 - [x] T-12 bounded AFK reserveStock unavailable: when some line lacks stock (an unknown sku counts as availableQuantity 0, ADR 0002), create no reservation and change no counter; answer UNAVAILABLE with every short line (sku, requestedQuantity, availableQuantity)
       done: claude-sonnet sonnet
@@ -145,6 +145,11 @@ review: [ ]
       tests: PlaceOrderFlowCancelledIT
       blocked by: T-16, T-17
       note: integration test (Docker): name it *IT; not transactional, so fresh orderIds and counters as deltas; Kafka and registry URLs from KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL, not hard-coded (review-S1)
+
+- [ ] T-32 mechanical AFK Flow tests' Kafka consumers: PlaceOrderFlowStockGoneIT uses auto.offset.reset=earliest (fresh orderId already filters), so its "no event" check cannot miss an event sent before the group is assigned, and its Javadoc claims only what it proves; PlaceOrderFlowCompletedIT reads KAFKA_BOOTSTRAP_SERVERS / SCHEMA_REGISTRY_URL from the Environment instead of hard-coding localhost
+      fixes: .zenwave/handoff/place-order-flow/reports/review-S2.md (model axis, SHOULD FIX); review-S1.md (standards NOTE)
+      tests: PlaceOrderFlowStockGoneIT, PlaceOrderFlowCompletedIT
+      blocked by: T-13
 
 ## S4 orderCancelled (reservation expired)
 path: ReservationExpired (10 minutes after OrderCreated) > expireReservation > getPaymentStatus[NoPaymentResult]
