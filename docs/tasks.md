@@ -194,7 +194,8 @@ path: ... > PaymentAuthorized (after expiry) > confirmOrder > confirmStockReserv
       > OrderConfirmationRejected > voidPayment > PaymentVoided > releaseStock (no-op) > end orderCancelled
 review: [ ]
 
-- [/] T-23 bounded AFK confirmStockReservation NOT_HELD: when some line of the order is not RESERVED (released by the timer) answer NOT_HELD, no change, no event; CONFIRMED stays the redelivery answer
+- [x] T-23 bounded AFK confirmStockReservation NOT_HELD: when some line of the order is not RESERVED (released by the timer) answer NOT_HELD, no change, no event; CONFIRMED stays the redelivery answer
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:166-176, ../catalog-inventory-api/domain-model.zdl:109-129
       test data: data.sql (C-05 not held, C-01 redelivery)
       tests: InventoryServiceTest#confirmStockReservationNotHeldTest
