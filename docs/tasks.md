@@ -27,10 +27,11 @@ review: [ ]
       tests: StockReservationRepositoryIntegrationTest#updateTest, InventoryApiIntegrationTest#testReserveStock_400, InventoryApiIntegrationTest#testConfirmStockReservation_400, InventoryBackofficeApiIntegrationTest#testCreateInventoryPosition_400, InventoryBackofficeApiIntegrationTest#testReceiveStock_400, InventoryBackofficeApiIntegrationTest#testAdjustStock_400
 - [x] T-02 bounded HITL ArchitectureTest fails: core.application uses the generated producers in asyncapi.provider (outside the hexagon, as zenwave-scripts.zw sets it). Decide: allow the dependency in the rule, or put an outbound port in core.outbound; record it as an ADR. Decided 2026-11-25 by the person: allow it in the rule (EventProducerSDK layer), docs/adr/0001-core-application-uses-generated-event-producers.md
       tests: ArchitectureTest
-- [ ] T-03 mechanical AFK Inject a java.time.Clock (system clock in main, fixed 2026-10-14T10:00:00Z in tests) for every timestamp the services set
+- [/] T-03 mechanical AFK Inject a java.time.Clock (system clock in main, fixed 2026-10-14T10:00:00Z in tests) for every timestamp the services set
       tests: InventoryServiceTest
       blocked by: T-01
-- [/] T-04 mechanical AFK StockReservationRepository.findByOrderId and InventoryPositionRepository.findBySku (JPA and in-memory twins): commands correlate by orderId and sku
+- [x] T-04 mechanical AFK StockReservationRepository.findByOrderId and InventoryPositionRepository.findBySku (JPA and in-memory twins): commands correlate by orderId and sku
+      done: grok grok-4.7
       model: ../catalog-inventory-api/domain-model.zdl:56-67, ../catalog-inventory-api/domain-model.zdl:224-229
       test data: data.sql (C-02, C-13)
       tests: StockReservationRepositoryIntegrationTest, InventoryPositionRepositoryIntegrationTest
