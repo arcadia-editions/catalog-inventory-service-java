@@ -31,6 +31,20 @@ class InventoryPositionRepositoryIntegrationTest extends BaseRepositoryIntegrati
     }
 
     @Test
+    void findBySkuTest() {
+        // data.sql C-13: SKU-004, 0 available. id = 1 + (k-1)*50, row 4 is 151.
+        var position = inventoryPositionRepository.findBySku("SKU-004").orElseThrow();
+        Assertions.assertEquals(151L, position.getId());
+        Assertions.assertEquals("SKU-004", position.getSku());
+        Assertions.assertEquals(0, position.getAvailableQuantity());
+        Assertions.assertEquals(0, position.getReservedQuantity());
+        Assertions.assertEquals(0, position.getSoldQuantity());
+
+        // header: unknown sku (SKU-099) has no row
+        Assertions.assertTrue(inventoryPositionRepository.findBySku("SKU-099").isEmpty());
+    }
+
+    @Test
     void saveTest() {
         InventoryPosition inventoryPosition = new InventoryPosition();
         inventoryPosition.setSku("");
