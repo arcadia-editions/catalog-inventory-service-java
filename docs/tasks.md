@@ -238,7 +238,7 @@ review: [x] claude-opus PASS 2026-11-30 round 2 (reports/review-S5-2.md; round 1
       blocked by: T-34
 
 ## S6 backoffice (outside the flow)
-review: [/] claude-opus running
+review: [x] claude-opus PASS 2026-11-30 (reports/review-S6.md; run 1 container timeout, rerun green 349 s; findings -> T-40, P-02)
 
 - [x] T-25 bounded HITL Decide whether adjustStock may take availableQuantity below 0, and the answers for an unknown sku, a duplicate sku in createInventoryPosition and an orderId with no reservations; the models do not say. Decided 2026-11-26 for the demo: all throw (adjustStock below 0, unknown sku, duplicate sku); orderId with no reservations: confirm answers StockReservationNotHeldResult, release is a no-op without event; docs/adr/0002-inventory-counter-rule-and-backoffice-errors.md
       model: ../catalog-inventory-api/domain-model.zdl:243-248, ../catalog-inventory-api/domain-model.zdl:259-269
@@ -268,3 +268,16 @@ review: [/] claude-opus running
       tests: StreamBindingsIntegrationTest
       blocked by: T-37, T-36
 
+- [ ] T-40 mechanical AFK S6 review touch-ups: InventoryBackofficeServiceTest asserts IllegalStateException (not RuntimeException) at the ADR 0002 error cases (lines ~58, 98, 141, 157), like InventoryServiceTest; remove the unused inventoryBackofficeServiceMapper field of InventoryBackofficeServiceImpl if nothing else uses it; overlay full-suite section: T-28 fixed (nothing known failing), duration 349 s (2026-11-30, review-S6)
+      fixes: .zenwave/handoff/place-order-flow/reports/review-S6.md (SHOULD FIX x2, NOTE unused mapper)
+      tests: InventoryBackofficeServiceTest, ArchitectureTest
+      blocked by: T-28, T-38
+
+## S7 consumer retry topics and DLQ (contract x-error-topics, ADR 0006)
+review: [ ]
+
+- [ ] T-39 advanced AFK Payments consumers on Spring Kafka with non-blocking retry topics and DLQ per ADR 0006: @KafkaListener listeners in adapters.events for payment-declined, payment-retry-exhausted, payment-voided and payment-void-failed (group catalog_inventory) that build the generated headers and call the existing I<Event>ConsumerService implementations; retry topics <group>.__.<address>.retry-5s / retry-30s / retry-5m and <group>.__.<address>.dlq (delays as arcadia.kafka.consumer-retry.* properties); no retry for deserialization errors and IllegalArgumentException / IllegalStateException (straight to DLQ); unbind the generated SCS consumer functions (spring.cloud.function.definition, -in-0 bindings); producers and outbox unchanged; overlay says SCS producers / Spring Kafka consumers
+      decided: person 2026-11-30, docs/adr/0006-spring-kafka-listeners-for-retry-topics-and-dlq.md
+      model: ../catalog-inventory-api/asyncapi-client.yml (x-error-topics of the four receive operations), ../catalog-inventory-api/domain-model.zdl:174-177
+      tests: a new IT (e.g. PaymentConsumersRetryDlqIT): a message whose handling fails technically goes through the retry topics and lands in the dlq topic with the original payload; an IllegalStateException goes straight to the dlq; plus the existing flow ITs that consume payments events (PlaceOrderFlowCancelledIT, PlaceOrderFlowLateAuthorizationIT) and StreamBindingsIntegrationTest
+      blocked by: T-37, T-38
