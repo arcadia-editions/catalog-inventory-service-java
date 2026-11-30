@@ -82,11 +82,12 @@ class PlaceOrderFlowReservationExpiredIT {
         payments.control(expiring);
         payments.givenPaymentStarted(started, "AUTHORIZATION_REQUESTED");
 
+        int[] before = counters("SKU-003");
+
         try (KafkaConsumer<String, Object> consumer = newConsumer()) {
             consumer.subscribe(List.of(STOCK_RELEASED_TOPIC));
             consumer.poll(Duration.ofSeconds(2));
 
-            int[] before = counters("SKU-003");
             reserve(client, expiring, "SKU-003", 1);
             reserve(client, started, "SKU-003", 1);
             assertDelta(before, counters("SKU-003"), -2, 2, 0);
@@ -140,14 +141,15 @@ class PlaceOrderFlowReservationExpiredIT {
             // no event for the STARTED order
             assertNoStockReleased(consumer, started, Duration.ofSeconds(10));
 
-            // cleanup: payments now says NO_PAYMENT, the next tick releases the second order too
+        } finally {
+            // cleanup, also when an assertion failed: payments now says NO_PAYMENT, the next tick releases the second
+            // order too, before the double goes back to answering STARTED
             payments.givenNoPayments();
             scheduler.expireDueReservations();
-            reservations.findByOrderId(started).forEach(r -> assertEquals(ReservationStatus.RELEASED, r.getStatus()));
-            assertDelta(before, counters("SKU-003"), 0, 0, 0);
-        } finally {
             payments.reset();
         }
+        reservations.findByOrderId(started).forEach(r -> assertEquals(ReservationStatus.RELEASED, r.getStatus()));
+        assertDelta(before, counters("SKU-003"), 0, 0, 0);
     }
 
     private void reserve(WebTestClient client, String orderId, String sku, int quantity) {
