@@ -56,15 +56,26 @@ spring:
   cloud:
     function:
       # SCS 5 reads spring.cloud.function.definition (spring.cloud.stream.function.definition is ignored).
-      # Only payment-void-failed-event-v1. payment-declined / payment-retry-exhausted / payment-voided are T-16.
-      definition: payment-void-failed-event-v1
+      definition: payment-void-failed-event-v1;payment-declined-event-v1;payment-retry-exhausted-event-v1;payment-voided-event-v1
     stream:
       kafka.binder.enable-observation: true
       # payloads go through the Kafka (de)serializers above
       bindings:
-        # consumed (asyncapi-client.yml, group = x-groupId catalog_inventory)
+        # consumed (asyncapi-client.yml addresses, group = x-groupId catalog_inventory)
         payment-void-failed-event-v1-in-0:
           destination: payments-processing.payment-void-failed.event.avro.v1
+          group: catalog_inventory
+          consumer.use-native-decoding: true
+        payment-declined-event-v1-in-0:
+          destination: payments-processing.payment-declined.event.avro.v1
+          group: catalog_inventory
+          consumer.use-native-decoding: true
+        payment-retry-exhausted-event-v1-in-0:
+          destination: payments-processing.payment-retry-exhausted.event.avro.v1
+          group: catalog_inventory
+          consumer.use-native-decoding: true
+        payment-voided-event-v1-in-0:
+          destination: payments-processing.payment-voided.event.avro.v1
           group: catalog_inventory
           consumer.use-native-decoding: true
         # published (asyncapi.yml). Outbox producers set spring.cloud.stream.sendto.destination to these names (ADR 0003).
