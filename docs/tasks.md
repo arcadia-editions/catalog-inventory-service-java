@@ -229,8 +229,8 @@ review: [ ] round 1 FIX (claude-opus, reports/review-S5.md: ITs not verified, po
       tests: none (docs); mvn -q spotless:check
       blocked by: T-33
 
-- [/] T-37 bounded AFK Docker ports of this service offset by its HTTP port (8102 -> +2), so its stack never clashes with the other services' stacks: docker-compose.yml host ports postgres 5434, zookeeper 2183, kafka 9094 (advertised localhost:9094; internal 19092 host port -> 19094), schema-registry 8083; DockerComposeInitializer (service ports, the "already running" check, export SCHEMA_REGISTRY_URL too), application-test.yml, application-default.yml (local dev), the ITs' schema.registry.url fallbacks and StreamBindingsIntegrationTest; docs/zenwave-sdd-overlay.md port line and ADR 0004 default URL; no file may still name 5432/9092/8081/2181 as a host port
-      decided: person 2026-11-30 (no cross-project lock; ports offset by the HTTP port number)
+- [/] T-37 bounded AFK Docker host ports of this service = default + 100 × last digit of its HTTP port (8102 -> +200), so its stack never clashes with the other services' stacks or HTTP ports (808X/810X): docker-compose.yml host ports postgres 5632, zookeeper 2381, kafka 9292 (advertised localhost:9292; internal host mapping 19292), schema-registry 8281; DockerComposeInitializer (service ports, the "already running" check, export SCHEMA_REGISTRY_URL too), application-test.yml, application-default.yml (local dev), the ITs' schema.registry.url fallbacks and StreamBindingsIntegrationTest; docs/zenwave-sdd-overlay.md port line and ADR 0004 default URL; no file may still name 5432/9092/8081/2181 as a host port
+      decided: person 2026-11-30 (no cross-project lock; +100 × X, not +X: 8083 clashes with HTTP 808X)
       tests: StreamBindingsIntegrationTest, InventoryApiIntegrationTest, PlaceOrderFlowCompletedIT (on the new ports)
       blocked by: T-34
 
