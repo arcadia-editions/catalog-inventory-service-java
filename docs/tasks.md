@@ -192,7 +192,7 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
 ## S5 late authorization rejected
 path: ... > PaymentAuthorized (after expiry) > confirmOrder > confirmStockReservation[StockReservationNotHeldResult]
       > OrderConfirmationRejected > voidPayment > PaymentVoided > releaseStock (no-op) > end orderCancelled
-review: [ ]
+review: [/] claude-opus running
 
 - [x] T-23 bounded AFK confirmStockReservation NOT_HELD: when some line of the order is not RESERVED (released by the timer) answer NOT_HELD, no change, no event; CONFIRMED stays the redelivery answer
       done: claude-sonnet sonnet
