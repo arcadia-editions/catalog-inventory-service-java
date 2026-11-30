@@ -245,7 +245,8 @@ review: [ ]
       test data: data.sql (SKU-001 duplicate; a new sku such as SKU-099)
       tests: InventoryBackofficeServiceTest#createInventoryPositionTest, InventoryBackofficeApiControllerTest#createInventoryPositionTest, InventoryBackofficeApiIntegrationTest#testCreateInventoryPosition_201
       blocked by: T-01, T-04, T-25
-- [/] T-27 bounded AFK receiveStock: load by path sku, availableQuantity += quantity, persist, emit StockReceived with the counters, reason, reference and receivedAt from the Clock
+- [x] T-27 bounded AFK receiveStock: load by path sku, availableQuantity += quantity, persist, emit StockReceived with the counters, reason, reference and receivedAt from the Clock
+      done: claude-sonnet sonnet
       note: pass the event headers object (new ...Headers()) to the producer: the generated Default producer NPEs on null headers (found in T-11; in-memory producer hides it)
       model: ../catalog-inventory-api/domain-model.zdl:236-241, ../catalog-inventory-api/domain-model.zdl:264-265, ../catalog-inventory-api/domain-model.zdl:271-281
       test data: data.sql (SKU-001)
