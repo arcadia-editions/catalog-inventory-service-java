@@ -104,3 +104,5 @@ arcadia:
       base-url: ${PAYMENTS_PROCESSING_URL:http://localhost:8103/api}
       username: ${PAYMENTS_PROCESSING_USERNAME:admin}
       password: ${PAYMENTS_PROCESSING_PASSWORD:password}
+      connect-timeout: ${PAYMENTS_PROCESSING_CONNECT_TIMEOUT:PT2S}
+      read-timeout: ${PAYMENTS_PROCESSING_READ_TIMEOUT:PT5S}

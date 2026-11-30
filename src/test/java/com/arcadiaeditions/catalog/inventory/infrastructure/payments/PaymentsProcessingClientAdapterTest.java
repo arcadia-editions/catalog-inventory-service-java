@@ -4,8 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
+import com.arcadiaeditions.catalog.inventory.config.PaymentsProcessingClientConfiguration;
+import com.arcadiaeditions.catalog.inventory.config.PaymentsProcessingClientConfiguration.PaymentsProcessingClientProperties;
 import com.arcadiaeditions.catalog.inventory.core.outbound.payments.PaymentStatusResult;
 import com.arcadiaeditions.catalog.inventory.infrastructure.payments.client.PaymentsProcessingApi;
+import java.net.ServerSocket;
+import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -67,5 +71,31 @@ class PaymentsProcessingClientAdapterTest {
         server.expect(requestTo("http://payments/api/payments/status")).andRespond(withServerError());
 
         assertThrows(HttpServerErrorException.class, () -> adapter.getPaymentStatus("ORD-011"));
+    }
+
+    @Test
+    void aHangingServerTimesOutInsteadOfBlocking() throws Exception {
+        // accepts the connection (backlog) and never answers
+        try (var hanging = new ServerSocket(0)) {
+            var props = new PaymentsProcessingClientProperties(
+                    "http://localhost:" + hanging.getLocalPort() + "/api",
+                    "admin",
+                    "password",
+                    Duration.ofMillis(500),
+                    Duration.ofMillis(500));
+            var api = new PaymentsProcessingClientConfiguration().paymentsProcessingApi(props);
+
+            assertTimeoutPreemptively(
+                    Duration.ofSeconds(5),
+                    () -> assertThrows(Exception.class, () -> new PaymentsProcessingClientAdapter(api)
+                            .getPaymentStatus("ORD-011")));
+        }
+    }
+
+    @Test
+    void timeoutsDefaultTo2sAnd5s() {
+        var props = new PaymentsProcessingClientProperties("http://x", "u", "p", null, null);
+        assertEquals(Duration.ofSeconds(2), props.connectTimeout());
+        assertEquals(Duration.ofSeconds(5), props.readTimeout());
     }
 }
