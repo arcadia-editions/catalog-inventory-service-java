@@ -212,7 +212,7 @@ review: [ ]
 
 - [x] T-25 bounded HITL Decide whether adjustStock may take availableQuantity below 0, and the answers for an unknown sku, a duplicate sku in createInventoryPosition and an orderId with no reservations; the models do not say. Decided 2026-11-26 for the demo: all throw (adjustStock below 0, unknown sku, duplicate sku); orderId with no reservations: confirm answers StockReservationNotHeldResult, release is a no-op without event; docs/adr/0002-inventory-counter-rule-and-backoffice-errors.md
       model: ../catalog-inventory-api/domain-model.zdl:243-248, ../catalog-inventory-api/domain-model.zdl:259-269
-- [ ] T-26 bounded AFK createInventoryPosition: availableQuantity = initialQuantity, reserved and sold 0; duplicate sku answered per T-25
+- [/] T-26 bounded AFK createInventoryPosition: availableQuantity = initialQuantity, reserved and sold 0; duplicate sku answered per T-25
       model: ../catalog-inventory-api/domain-model.zdl:224-234, ../catalog-inventory-api/domain-model.zdl:261-262
       test data: data.sql (SKU-001 duplicate; a new sku such as SKU-099)
       tests: InventoryBackofficeServiceTest#createInventoryPositionTest, InventoryBackofficeApiControllerTest#createInventoryPositionTest, InventoryBackofficeApiIntegrationTest#testCreateInventoryPosition_201
