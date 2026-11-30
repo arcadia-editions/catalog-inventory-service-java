@@ -200,7 +200,8 @@ review: [ ]
       test data: data.sql (C-05 not held, C-01 redelivery)
       tests: InventoryServiceTest#confirmStockReservationNotHeldTest
       blocked by: T-10
-- [/] T-24 bounded AFK Flow test late authorization (catalog side): POST confirm for C-05 answers NOT_HELD and publishes nothing; the release that follows (PaymentVoidFailed for C-05) is a no-op
+- [x] T-24 bounded AFK Flow test late authorization (catalog side): POST confirm for C-05 answers NOT_HELD and publishes nothing; the release that follows (PaymentVoidFailed for C-05) is a no-op
+      done: claude-sonnet sonnet
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:147-176, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:262-266
       test data: data.sql (C-05, C-06)
       tests: PlaceOrderFlowLateAuthorizationIT
@@ -211,7 +212,7 @@ review: [ ]
       fixes: .zenwave/handoff/place-order-flow/reports/review-S4.md (SHOULD FIX 1, 3)
       tests: PaymentsProcessingClientAdapterTest
       blocked by: T-19
-- [ ] T-34 bounded AFK One Spring context for all ITs: replace the nested @TestConfiguration @Primary payments double of PlaceOrderFlowReservationExpiredIT with a shared test-profile payments double (test config every IT loads, controllable per orderId), so no second context with its own catalog_inventory consumers is created
+- [/] T-34 bounded AFK One Spring context for all ITs: replace the nested @TestConfiguration @Primary payments double of PlaceOrderFlowReservationExpiredIT with a shared test-profile payments double (test config every IT loads, controllable per orderId), so no second context with its own catalog_inventory consumers is created
       fixes: .zenwave/handoff/place-order-flow/reports/review-S4.md (SHOULD FIX 2)
       tests: PlaceOrderFlowReservationExpiredIT, PlaceOrderFlowCancelledIT
       blocked by: T-22
