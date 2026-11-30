@@ -30,9 +30,17 @@ public class InventoryBackofficeApiControllerTest {
 
     @Test
     public void createInventoryPositionTest() {
-        CreateInventoryPositionInputDTO reqBody = null;
+        var reqBody = new CreateInventoryPositionInputDTO();
+        reqBody.setSku("SKU-099");
+        reqBody.setInitialQuantity(25);
         var response = controller.createInventoryPosition(reqBody);
         Assertions.assertEquals(201, response.getStatusCode().value());
+        var body = response.getBody();
+        Assertions.assertNotNull(body);
+        Assertions.assertEquals("SKU-099", body.getSku());
+        Assertions.assertEquals(25, body.getAvailableQuantity());
+        Assertions.assertEquals(0, body.getReservedQuantity());
+        Assertions.assertEquals(0, body.getSoldQuantity());
     }
 
     @Test

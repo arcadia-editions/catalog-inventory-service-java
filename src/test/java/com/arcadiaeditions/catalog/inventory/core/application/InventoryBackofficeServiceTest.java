@@ -1,6 +1,8 @@
 package com.arcadiaeditions.catalog.inventory.core.application;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
@@ -36,15 +38,24 @@ class InventoryBackofficeServiceTest {
 
     @Test
     void createInventoryPositionTest() {
-        CreateInventoryPositionInput input = null; // TODO
-        // TODO fill input data
-        // input.setSku("");
-        // input.setAvailableQuantity(0);
-        // input.setReservedQuantity(0);
-        // input.setSoldQuantity(0);
+        var input = new CreateInventoryPositionInput();
+        input.setSku("SKU-099");
+        input.setInitialQuantity(25);
         var inventoryPosition = inventoryBackofficeService.createInventoryPosition(input);
         assertNotNull(inventoryPosition.getId());
         assertTrue(inventoryPositionRepository.containsEntity(inventoryPosition));
+        assertEquals("SKU-099", inventoryPosition.getSku());
+        assertEquals(25, inventoryPosition.getAvailableQuantity());
+        assertEquals(0, inventoryPosition.getReservedQuantity());
+        assertEquals(0, inventoryPosition.getSoldQuantity());
+    }
+
+    @Test
+    void createInventoryPositionDuplicateSkuThrowsTest() {
+        var input = new CreateInventoryPositionInput();
+        input.setSku("SKU-001");
+        input.setInitialQuantity(5);
+        assertThrows(RuntimeException.class, () -> inventoryBackofficeService.createInventoryPosition(input));
     }
 
     @Test
