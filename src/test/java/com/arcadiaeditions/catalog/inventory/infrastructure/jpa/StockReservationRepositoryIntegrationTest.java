@@ -72,6 +72,20 @@ class StockReservationRepositoryIntegrationTest extends BaseRepositoryIntegratio
     }
 
     @Test
+    void findDistinctOrderIdsByStatusAndExpiresAtLessThanEqualTest() {
+        // data.sql: C-11 (ORD-011) expired 09:55:11, C-02 (ORD-002, 2 lines) expires 10:00:02; others not RESERVED
+        var now = Instant.parse("2026-10-14T10:00:00Z");
+        Assertions.assertEquals(
+                java.util.List.of("ORD-011"),
+                stockReservationRepository.findDistinctOrderIdsByStatusAndExpiresAtLessThanEqual(
+                        ReservationStatus.RESERVED, now));
+        Assertions.assertEquals(
+                java.util.List.of("ORD-002", "ORD-011"),
+                stockReservationRepository.findDistinctOrderIdsByStatusAndExpiresAtLessThanEqual(
+                        ReservationStatus.RESERVED, Instant.parse("2026-10-14T10:00:02Z")));
+    }
+
+    @Test
     void saveTest() {
         StockReservation stockReservation = new StockReservation();
         stockReservation.setReservationId("");

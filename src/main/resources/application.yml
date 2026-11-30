@@ -94,6 +94,11 @@ spring:
 
 # synchronous calls to other services: see docs/backlog/http-clients.md
 arcadia:
+  # in-process timers (ZDL @timer, SchedulerApi), one per channel
+  timers:
+    reservation-expired-event-v1:
+      enabled: true
+      fixed-delay: PT30S
   clients:
     payments-processing:
       base-url: ${PAYMENTS_PROCESSING_URL:http://localhost:8103/api}
