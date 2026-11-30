@@ -59,9 +59,14 @@ public class InventoryBackofficeApiControllerTest {
 
     @Test
     public void adjustStockTest() {
-        String sku = null;
-        AdjustStockInputDTO reqBody = null;
-        var response = controller.adjustStock(sku, reqBody);
+        var reqBody = new AdjustStockInputDTO();
+        reqBody.setQuantityDelta(-3);
+        reqBody.setReason(StockAdjustmentReasonDTO.DAMAGED);
+        var response = controller.adjustStock("SKU-001", reqBody);
         Assertions.assertEquals(201, response.getStatusCode().value());
+        var body = response.getBody();
+        Assertions.assertNotNull(body);
+        Assertions.assertEquals("SKU-001", body.getSku());
+        Assertions.assertEquals(6, body.getAvailableQuantity());
     }
 }

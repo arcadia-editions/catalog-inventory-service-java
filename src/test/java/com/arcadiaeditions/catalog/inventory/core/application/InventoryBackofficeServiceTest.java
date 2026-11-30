@@ -103,6 +103,61 @@ class InventoryBackofficeServiceTest {
     }
 
     @Test
-    void adjustStockTest() { // TODO: implement this test
+    void adjustStockTest() {
+        var input = new AdjustStockInput();
+        input.setSku("SKU-001");
+        input.setQuantityDelta(-3);
+        input.setReason(StockAdjustmentReason.DAMAGED);
+        input.setReference("INC-1");
+        var inventoryPosition = inventoryBackofficeService.adjustStock(input);
+        assertEquals("SKU-001", inventoryPosition.getSku());
+        assertEquals(6, inventoryPosition.getAvailableQuantity());
+        assertEquals(
+                6,
+                inventoryPositionRepository.findBySku("SKU-001").orElseThrow().getAvailableQuantity());
+
+        var events = context.getEventsProducerInMemoryContext()
+                .inventoryBackofficeEventsProducer()
+                .getOnStockAdjustedCapturedMessages();
+        assertEquals(1, events.size());
+        var event = (com.arcadiaeditions.catalog.inventory.events.avro.StockAdjusted)
+                events.get(0).getPayload();
+        assertEquals("SKU-001", event.getSku().toString());
+        assertEquals(-3, event.getQuantityDelta());
+        assertEquals(6, event.getAvailableQuantity());
+        assertEquals(0, event.getReservedQuantity());
+        assertEquals(1, event.getSoldQuantity());
+        assertEquals("DAMAGED", event.getReason().toString());
+        assertEquals("INC-1", event.getReference().toString());
+        assertEquals(TestClock.NOW.toString(), event.getAdjustedAt().toString());
+    }
+
+    @Test
+    void adjustStockBelowZeroThrowsTest() {
+        var input = new AdjustStockInput();
+        input.setSku("SKU-001");
+        input.setQuantityDelta(-10);
+        input.setReason(StockAdjustmentReason.LOST);
+        assertThrows(RuntimeException.class, () -> inventoryBackofficeService.adjustStock(input));
+        assertEquals(
+                9,
+                inventoryPositionRepository.findBySku("SKU-001").orElseThrow().getAvailableQuantity());
+        assertTrue(context.getEventsProducerInMemoryContext()
+                .inventoryBackofficeEventsProducer()
+                .getOnStockAdjustedCapturedMessages()
+                .isEmpty());
+    }
+
+    @Test
+    void adjustStockUnknownSkuThrowsTest() {
+        var input = new AdjustStockInput();
+        input.setSku("SKU-404");
+        input.setQuantityDelta(1);
+        input.setReason(StockAdjustmentReason.FOUND);
+        assertThrows(RuntimeException.class, () -> inventoryBackofficeService.adjustStock(input));
+        assertTrue(context.getEventsProducerInMemoryContext()
+                .inventoryBackofficeEventsProducer()
+                .getOnStockAdjustedCapturedMessages()
+                .isEmpty());
     }
 }
