@@ -174,12 +174,13 @@ review: [ ]
       test data: data.sql (C-11 past deadline, C-03 and C-06 late fire)
       tests: InventoryServiceTest#expireReservationTest
       blocked by: T-14, T-19
-- [/] T-21 advanced AFK ReservationExpired timer: a scheduler on StockReservation.expiresAt with the injected Clock that runs expireReservation once per order whose RESERVED lines are past their deadline (channel reservation-expired-event-v1 as the ZDL @timer names it), disabled in tests by a property; same shape as the modulith's ReservationExpiredScheduler
+- [x] T-21 advanced AFK ReservationExpired timer: a scheduler on StockReservation.expiresAt with the injected Clock that runs expireReservation once per order whose RESERVED lines are past their deadline (channel reservation-expired-event-v1 as the ZDL @timer names it), disabled in tests by a property; same shape as the modulith's ReservationExpiredScheduler
+      done: claude-opus opus
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:268-278, ../catalog-inventory-api/domain-model.zdl:181-189
       test data: data.sql (C-11 past deadline, C-02 before deadline)
       tests: ReservationExpiredSchedulerTest
       blocked by: T-20
-- [ ] T-22 bounded AFK Flow test reservation expired (catalog side): with NO_PAYMENT the timer releases C-11 and publishes StockReleased RESERVATION_EXPIRED; with STARTED it releases nothing; C-02 is not touched before its deadline
+- [/] T-22 bounded AFK Flow test reservation expired (catalog side): with NO_PAYMENT the timer releases C-11 and publishes StockReleased RESERVATION_EXPIRED; with STARTED it releases nothing; C-02 is not touched before its deadline
       model: ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:268-297, ../arcadia-editions-architecture/business-flows/place-order-flow.zfl:340-344
       test data: data.sql (C-02, C-06, C-11)
       tests: PlaceOrderFlowReservationExpiredIT
