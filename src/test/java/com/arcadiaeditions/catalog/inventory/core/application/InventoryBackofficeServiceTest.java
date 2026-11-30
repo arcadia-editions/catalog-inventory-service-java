@@ -55,7 +55,7 @@ class InventoryBackofficeServiceTest {
         var input = new CreateInventoryPositionInput();
         input.setSku("SKU-001");
         input.setInitialQuantity(5);
-        assertThrows(RuntimeException.class, () -> inventoryBackofficeService.createInventoryPosition(input));
+        assertThrows(IllegalStateException.class, () -> inventoryBackofficeService.createInventoryPosition(input));
     }
 
     @Test
@@ -95,7 +95,7 @@ class InventoryBackofficeServiceTest {
         var input = new ReceiveStockInput();
         input.setSku("SKU-404");
         input.setQuantity(5);
-        assertThrows(RuntimeException.class, () -> inventoryBackofficeService.receiveStock(input));
+        assertThrows(IllegalStateException.class, () -> inventoryBackofficeService.receiveStock(input));
         assertTrue(context.getEventsProducerInMemoryContext()
                 .inventoryBackofficeEventsProducer()
                 .getOnStockReceivedCapturedMessages()
@@ -138,7 +138,7 @@ class InventoryBackofficeServiceTest {
         input.setSku("SKU-001");
         input.setQuantityDelta(-10);
         input.setReason(StockAdjustmentReason.LOST);
-        assertThrows(RuntimeException.class, () -> inventoryBackofficeService.adjustStock(input));
+        assertThrows(IllegalStateException.class, () -> inventoryBackofficeService.adjustStock(input));
         assertEquals(
                 9,
                 inventoryPositionRepository.findBySku("SKU-001").orElseThrow().getAvailableQuantity());
@@ -154,7 +154,7 @@ class InventoryBackofficeServiceTest {
         input.setSku("SKU-404");
         input.setQuantityDelta(1);
         input.setReason(StockAdjustmentReason.FOUND);
-        assertThrows(RuntimeException.class, () -> inventoryBackofficeService.adjustStock(input));
+        assertThrows(IllegalStateException.class, () -> inventoryBackofficeService.adjustStock(input));
         assertTrue(context.getEventsProducerInMemoryContext()
                 .inventoryBackofficeEventsProducer()
                 .getOnStockAdjustedCapturedMessages()
