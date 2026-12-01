@@ -55,7 +55,7 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
 path: StartOrderCheckout > startOrderCheckout > reserveStock[StockReservedResult] > OrderCreated
       > authorizePayment[authorized] > PaymentAuthorized > confirmOrder > confirmStockReservation[confirmed]
       > StockReservationConfirmed > OrderConfirmed > ... > end completed
-review: [/] round 2 claude-opus running (T-42 from the exit check; round 1 PASS reports/review-S1.md)
+review: [x] claude-opus PASS 2026-12-01 round 2 (reports/review-S1-2.md: T-42; full suite 85/85, 358 s; round 1 reports/review-S1.md)
 
 - [x] T-09 bounded AFK reserveStock reserved: every line has the stock, one RESERVED reservation per line (reservationId a UUIDv7 per T-05, reservedAt from the Clock, expiresAt = reservedAt + 10 min), counters per T-06, persist, answer RESERVED with the lines and expiresAt; an orderId that already has reservations throws (T-07); the same sku on several lines: one reservation per line, availability checked against their sum (ADR 0002)
       done: claude-sonnet sonnet
