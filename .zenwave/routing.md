@@ -7,14 +7,14 @@ task. The model names are the ones in use in November 2026; change them to what 
 ## By kind of work
 
 The first worker that is available takes the task; the next one is the fallback when the first is out of quota,
-failed twice, or is already busy (Grok runs one job at a time). Codex is not used.
+failed twice, or is already busy (Grok runs one job at a time). Codex is not used. Grok takes only mechanical work.
 
 | Work | First | Then | Then |
 |---|---|---|---|
 | mechanical (follows a pattern already in the code) | grok | claude-sonnet | claude-opus |
-| bounded (fully described by the model and the test data) | claude-sonnet | grok | claude-opus |
-| advanced (several contexts, a scheduler, an external API) | claude-opus | claude-sonnet | grok |
-| review (one slice, full suite) | claude-opus | claude-sonnet | grok |
+| bounded (fully described by the model and the test data) | claude-sonnet | claude-opus | |
+| advanced (several contexts, a scheduler, an external API) | claude-opus | claude-sonnet | |
+| review (one slice, full suite) | claude-opus | claude-sonnet | |
 
 A review is done by a worker that implemented none of the slice when there is one. If there is none, an implementer
 reviews it and the orchestrator says so in its report.
@@ -27,7 +27,7 @@ reviews it and the orchestrator says so in its report.
 | claude-opus | the same, `model: opus` | opus | |
 | codex-terra | `codex exec` (below) | gpt-5.6-terra, effort medium | disabled: not used |
 | codex-sol | `codex exec` (below) | gpt-6.1-sol, effort high | disabled: not used. Was one job at a time. Its sandbox could not start the JDK in November 2026: for Gradle or Maven work, use it for reading reviews, not for running the build |
-| grok | `grok` (below) | grok-4.7, effort high | one job at a time; no sandbox (`--always-approve`): only in a task clone |
+| grok | `grok` (below) | grok-4.7, effort high | mechanical tasks only; one job at a time; no sandbox (`--always-approve`): only in a task clone |
 
 Start Codex and Grok from the Bash tool, in the background, from the task's clone. Keep their output in the handoff
 folder, never in the conversation:
