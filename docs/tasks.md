@@ -275,9 +275,10 @@ review: [x] claude-opus PASS 2026-11-30 (reports/review-S6.md; run 1 container t
       blocked by: T-28, T-38
 
 ## S7 consumer retry topics and DLQ (contract x-error-topics, ADR 0006)
-review: [ ]
+review: [/] claude-sonnet running
 
-- [/] T-39 advanced AFK Payments consumers on Spring Kafka with non-blocking retry topics and DLQ per ADR 0006: @KafkaListener listeners in adapters.events for payment-declined, payment-retry-exhausted, payment-voided and payment-void-failed (group catalog_inventory) that build the generated headers and call the existing I<Event>ConsumerService implementations; retry topics <group>.__.<address>.retry-5s / retry-30s / retry-5m and <group>.__.<address>.dlq (delays as arcadia.kafka.consumer-retry.* properties); no retry for deserialization errors and IllegalArgumentException / IllegalStateException (straight to DLQ); unbind the generated SCS consumer functions (spring.cloud.function.definition, -in-0 bindings); producers and outbox unchanged; overlay says SCS producers / Spring Kafka consumers
+- [x] T-39 advanced AFK Payments consumers on Spring Kafka with non-blocking retry topics and DLQ per ADR 0006: @KafkaListener listeners in adapters.events for payment-declined, payment-retry-exhausted, payment-voided and payment-void-failed (group catalog_inventory) that build the generated headers and call the existing I<Event>ConsumerService implementations; retry topics <group>.__.<address>.retry-5s / retry-30s / retry-5m and <group>.__.<address>.dlq (delays as arcadia.kafka.consumer-retry.* properties); no retry for deserialization errors and IllegalArgumentException / IllegalStateException (straight to DLQ); unbind the generated SCS consumer functions (spring.cloud.function.definition, -in-0 bindings); producers and outbox unchanged; overlay says SCS producers / Spring Kafka consumers
+      done: claude-opus opus
       decided: person 2026-11-30, docs/adr/0006-spring-kafka-listeners-for-retry-topics-and-dlq.md
       model: ../catalog-inventory-api/asyncapi-client.yml (x-error-topics of the four receive operations), ../catalog-inventory-api/domain-model.zdl:174-177
       tests: a new IT (e.g. PaymentConsumersRetryDlqIT): a message whose handling fails technically goes through the retry topics and lands in the dlq topic with the original payload; an IllegalStateException goes straight to the dlq; plus the existing flow ITs that consume payments events (PlaceOrderFlowCancelledIT, PlaceOrderFlowLateAuthorizationIT) and StreamBindingsIntegrationTest
