@@ -50,34 +50,22 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+    # consumers are Spring Kafka @KafkaListener (ADR 0006): group = x-groupId catalog_inventory;
+    # ErrorHandlingDeserializer turns a bad record into a DeserializationException (straight to the DLQ)
     consumer:
+      group-id: catalog_inventory
+      auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: io.confluent.kafka.serializers.KafkaAvroDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
   cloud:
-    function:
-      # SCS 5 reads spring.cloud.function.definition (spring.cloud.stream.function.definition is ignored).
-      definition: payment-void-failed-event-v1;payment-declined-event-v1;payment-retry-exhausted-event-v1;payment-voided-event-v1
+    # producers only (ADR 0006): the generated function consumers are not bound
     stream:
+      function.autodetect: false
       kafka.binder.enable-observation: true
       # payloads go through the Kafka (de)serializers above
       bindings:
-        # consumed (asyncapi-client.yml addresses, group = x-groupId catalog_inventory)
-        payment-void-failed-event-v1-in-0:
-          destination: payments-processing.payment-void-failed.event.avro.v1
-          group: catalog_inventory
-          consumer.use-native-decoding: true
-        payment-declined-event-v1-in-0:
-          destination: payments-processing.payment-declined.event.avro.v1
-          group: catalog_inventory
-          consumer.use-native-decoding: true
-        payment-retry-exhausted-event-v1-in-0:
-          destination: payments-processing.payment-retry-exhausted.event.avro.v1
-          group: catalog_inventory
-          consumer.use-native-decoding: true
-        payment-voided-event-v1-in-0:
-          destination: payments-processing.payment-voided.event.avro.v1
-          group: catalog_inventory
-          consumer.use-native-decoding: true
         # published (asyncapi.yml). Outbox producers set spring.cloud.stream.sendto.destination to these names (ADR 0003).
         on-stock-released-out:
           destination: catalog-inventory.stock-released.event.avro.v1
@@ -92,13 +80,19 @@ spring:
           destination: catalog-inventory.stock-adjusted.event.avro.v1
           producer.use-native-encoding: true
 
-# synchronous calls to other services: see docs/backlog/http-clients.md
 arcadia:
+  # payments consumers: non-blocking retry topics <group>.__.<address>.retry-5s/-30s/-5m, then .dlq (ADR 0006)
+  kafka:
+    consumer-retry:
+      delays: 5s,30s,5m
+      # production topics come from the contract's silver / compliance configurations
+      auto-create-topics: false
   # in-process timers (ZDL @timer, SchedulerApi), one per channel
   timers:
     reservation-expired-event-v1:
       enabled: true
       fixed-delay: PT30S
+  # synchronous calls to other services: see docs/backlog/http-clients.md
   clients:
     payments-processing:
       base-url: ${PAYMENTS_PROCESSING_URL:http://localhost:8103/api}
