@@ -275,7 +275,7 @@ review: [x] claude-opus PASS 2026-11-30 (reports/review-S6.md; run 1 container t
       blocked by: T-28, T-38
 
 ## S7 consumer retry topics and DLQ (contract x-error-topics, ADR 0006)
-review: [/] claude-sonnet running
+review: [ ] round 1 PASS with SHOULD FIX (claude-sonnet, reports/review-S7.md) -> T-41; round 2 verifies
 
 - [x] T-39 advanced AFK Payments consumers on Spring Kafka with non-blocking retry topics and DLQ per ADR 0006: @KafkaListener listeners in adapters.events for payment-declined, payment-retry-exhausted, payment-voided and payment-void-failed (group catalog_inventory) that build the generated headers and call the existing I<Event>ConsumerService implementations; retry topics <group>.__.<address>.retry-5s / retry-30s / retry-5m and <group>.__.<address>.dlq (delays as arcadia.kafka.consumer-retry.* properties); no retry for deserialization errors and IllegalArgumentException / IllegalStateException (straight to DLQ); unbind the generated SCS consumer functions (spring.cloud.function.definition, -in-0 bindings); producers and outbox unchanged; overlay says SCS producers / Spring Kafka consumers
       done: claude-opus opus
@@ -283,3 +283,7 @@ review: [/] claude-sonnet running
       model: ../catalog-inventory-api/asyncapi-client.yml (x-error-topics of the four receive operations), ../catalog-inventory-api/domain-model.zdl:174-177
       tests: a new IT (e.g. PaymentConsumersRetryDlqIT): a message whose handling fails technically goes through the retry topics and lands in the dlq topic with the original payload; an IllegalStateException goes straight to the dlq; plus the existing flow ITs that consume payments events (PlaceOrderFlowCancelledIT, PlaceOrderFlowLateAuthorizationIT) and StreamBindingsIntegrationTest
       blocked by: T-37, T-38
+- [/] T-41 bounded AFK Retry/DLQ topics in production: (1) the retry and DLQ publisher must not depend on the retry/DLQ topics having as many partitions as the source topic (silver retry = 1 partition, compliance dlq = 1): check what Spring Kafka's retry-topic DeadLetterPublishingRecoverer does when the source partition does not exist in the destination; if it pins the partition, resolve it by key (null partition) and cover it with a test (e.g. retry/DLQ topics created with 1 partition and a source topic with 3, a message on source partition 2 still reaches the dlq); (2) overlay + ADR 0006 consequence line: who creates the 16 retry/DLQ topics in production (the platform, from the contract's silver/compliance configs, before deploy; auto-create-topics false) and in tests (Spring Kafka); overlay full-suite duration: about 11-12 min on 2026-12-01 (review-S7; 3.5 min of it compose container creation)
+      fixes: .zenwave/handoff/place-order-flow/reports/review-S7.md (SHOULD FIX overlay, NOTE partitions, NOTE duration)
+      tests: PaymentConsumersRetryDlqIT
+      blocked by: T-39
