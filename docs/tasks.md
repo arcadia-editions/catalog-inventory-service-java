@@ -55,7 +55,7 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
 path: StartOrderCheckout > startOrderCheckout > reserveStock[StockReservedResult] > OrderCreated
       > authorizePayment[authorized] > PaymentAuthorized > confirmOrder > confirmStockReservation[confirmed]
       > StockReservationConfirmed > OrderConfirmed > ... > end completed
-review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/reports/review-S1.md)
+review: [/] round 2 claude-opus running (T-42 from the exit check; round 1 PASS reports/review-S1.md)
 
 - [x] T-09 bounded AFK reserveStock reserved: every line has the stock, one RESERVED reservation per line (reservationId a UUIDv7 per T-05, reservedAt from the Clock, expiresAt = reservedAt + 10 min), counters per T-06, persist, answer RESERVED with the lines and expiresAt; an orderId that already has reservations throws (T-07); the same sku on several lines: one reservation per line, availability checked against their sum (ADR 0002)
       done: claude-sonnet sonnet
@@ -87,7 +87,8 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
       tests: StreamBindingsIntegrationTest
       blocked by: T-08
 
-- [/] T-42 mechanical AFK reserveStock answers 400 for an empty items list and for a line quantity below 1 (test only: the generated request validation already enforces both); plus cleanup like T-40: remove the unused inventoryServiceMapper field of InventoryServiceImpl if nothing uses it
+- [x] T-42 mechanical AFK reserveStock answers 400 for an empty items list and for a line quantity below 1 (test only: the generated request validation already enforces both); plus cleanup like T-40: remove the unused inventoryServiceMapper field of InventoryServiceImpl if nothing uses it
+      done: grok grok-4.7
       fixes: .zenwave/handoff/place-order-flow/reports/exit-check.md (MISSING 1, cleanup note)
       model: ../catalog-inventory-api/domain-model.zdl:84-90, ../catalog-inventory-api/openapi.yml:174, ../catalog-inventory-api/openapi.yml:339
       tests: InventoryApiIntegrationTest#testReserveStockEmptyItems_400, InventoryApiIntegrationTest#testReserveStockQuantityZero_400 (400, no StockReservation row, counters unchanged)
