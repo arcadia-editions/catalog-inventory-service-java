@@ -15,6 +15,7 @@ Test data chains C-01..C-14: header of src/test/resources/data.sql (assumptions 
 Approved models: catalog-inventory-api service-all 0.2.0 (tag release/service-all/v0.2.0); ZFL at
 arcadia-editions-architecture tag baseline/place-order-flow-<n>.
 P-01 closed 2026-11-26: service-all 0.2.1 consumes the four releaseStock triggers (T-16, T-18 unblocked).
+P-02 closed 2026-12-01: option C, accepted for the demo (ADR 0002). Flow done 2026-12-01, archived.
 The backoffice commands are outside place-order-flow: slice S6 only because their generated tests fail at the baseline.
 -->
 
