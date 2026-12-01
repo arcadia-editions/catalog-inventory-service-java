@@ -56,6 +56,9 @@ It has no retry topics. The generated consumer can only route an exception type 
   is which.
 - The generated SCS consumers stay in `target/` unused until the generator can emit Spring Kafka listeners. Then
   these hand-written listeners are replaced by generated ones.
-- In production, topics are created from the contract's `silver` / `compliance` configurations. In tests Spring Kafka
-  creates them (`autoCreateTopics`).
+- In production the platform creates the 16 retry and DLQ topics (4 source topics x 3 retry + DLQ) from the contract's
+  `silver` / `compliance` configurations before deploy; the service does not (`auto-create-topics: false`). In tests
+  Spring Kafka creates them (`autoCreateTopics`, 1 partition). Spring Kafka checks that the source partition exists in
+  the destination topic and, if not, lets the producer pick it by key, so retry/DLQ topics may have fewer partitions
+  than the source.
 - Retry topics add up to about 5.5 min of delay before a message reaches the DLQ.

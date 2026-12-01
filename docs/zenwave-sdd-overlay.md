@@ -76,6 +76,11 @@ the sibling clones above; no mapping needed. This service owns `catalog-inventor
 - Messaging: SCS producers, Spring Kafka consumers (ADR 0006): `adapters.events.PaymentsEventsKafkaListener` calls the
   `I<Event>ConsumerService`s (generated SCS consumers unbound); retry topics `catalog_inventory.__.<address>.retry-5s`
   / `retry-30s` / `retry-5m`, then `.dlq` (`config.KafkaConsumersConfiguration`, delays `arcadia.kafka.consumer-retry.*`).
+- Retry/DLQ topics (ADR 0006): in production the platform creates the 16 topics (4 source topics x retry-5s/30s/5m + dlq)
+  from the contract's `silver` / `compliance` configs before deploy (`arcadia.kafka.consumer-retry.auto-create-topics: false`); in
+  tests Spring Kafka creates them (`application-test.yml`, true, 1 partition). Partitions may be fewer than the source topic's:
+  `DeadLetterPublishingRecoverer.checkPartition` falls back to the producer's choice (by key) when the partition does not exist.
+  Schema subjects `<topic>-value` of these topics are auto-registered by KafkaAvroSerializer: register them if production forbids that.
 - Persistence: `jpa` (PostgreSQL; Testcontainers via docker-compose in tests).
 - Organization prefix and packages: `com.arcadiaeditions` (base package `com.arcadiaeditions.catalog.inventory`),
   `CleanHexagonalProjectLayout`: `core.domain`, `core.application`, `core.inbound`, `core.outbound`,
@@ -104,7 +109,7 @@ mkdir -p .zenwave/work && mvn -DskipTests clean compile 2>&1 | tee .zenwave/work
 # focused tests of a task (the implementer runs only these)
 mvn -q test -Dtest='<TestClass>'
 # full suite with integration tests and containers (once per slice review)
-# 349 s on 2026-11-30 (review-S6); was 473 s on 2026-11-30 (review-S5-2); was about 6 min (337 s+, 2026-11-30, with all flow ITs); was about 3.5 minutes (201 s, 2026-11-26 after service-all 0.2.1; 217 s with the transactional outbox; 155 s on 2026-11-25); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry
+# about 11-12 min on 2026-12-01 (review-S7; 3.5 min of it creating the compose containers); was 349 s on 2026-11-30 (review-S6); was 473 s on 2026-11-30 (review-S5-2); was about 6 min (337 s+, 2026-11-30, with all flow ITs); was about 3.5 minutes (201 s, 2026-11-26 after service-all 0.2.1; 217 s with the transactional outbox; 155 s on 2026-11-25); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry
 # on test host ports 5632, 9292, 8281, 2381 (default + 100 x last digit of the HTTP port, 8102 -> +200, ADR 0005; local dev `docker compose up` keeps the defaults 5432, 9092, 8081, 2181): stop a leftover stack of this service first; a leftover stack made a first run fail every IT).
 # Surefire failures stop the build before the integration tests: add -Dmaven.test.failure.ignore=true to see both.
 # known failing at the baseline (2026-11-25, unchanged 2026-11-26 with the outbox and after service-all 0.2.1). Fixed since by the board (docs/tasks.md tests:). Receive stock fixed by T-27. Adjust stock fixed by T-28. Nothing known failing.
