@@ -28,8 +28,6 @@ public class InventoryServiceImpl implements InventoryService {
 
     private final Logger log = LoggerFactory.getLogger(getClass());
 
-    private final InventoryServiceMapper inventoryServiceMapper = InventoryServiceMapper.INSTANCE;
-
     private final StockReservationRepository stockReservationRepository;
 
     private final InventoryPositionRepository inventoryPositionRepository;
