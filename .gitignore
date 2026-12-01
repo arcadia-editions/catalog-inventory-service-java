@@ -34,4 +34,3 @@ build/
 !.zenwave/handoff/*/quota.md
 !.zenwave/handoff/*/reports/
 !.zenwave/handoff/*/prompts/
-.zenwave/handoff/
