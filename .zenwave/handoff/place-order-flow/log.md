@@ -1,0 +1,111 @@
+# place-order-flow log
+
+- 2026-11-30 setup: integration worktree afk/place-order-flow at baseline/place-order-flow-5. Routing: grok mechanical only, no codex.
+- 2026-11-30 S0 base: 55dbed2
+- 2026-11-30 T-01 -> grok grok-4.7 (clone .zenwave/work/T-01)
+- 2026-11-30 T-01 merged (grok grok-4.7): 6/6 focused ITs green, rechecked
+- 2026-11-30 T-04 -> grok grok-4.7 (clone .zenwave/work/T-04)
+- 2026-11-30 T-04 merged (grok grok-4.7): 12/12 focused ITs green, rechecked
+- 2026-11-30 T-03 -> grok grok-4.7 (clone .zenwave/work/T-03)
+- 2026-11-30 T-03 merged (grok grok-4.7): unit 10/10, Spring IT boot with fixed clock checked
+- 2026-11-30 T-08 -> grok grok-4.7 (clone .zenwave/work/T-08)
+- 2026-11-30 T-08 merged (grok grok-4.7): 9/9 ITs green, destinations match asyncapi.yml
+- 2026-11-30 S0 complete: range 55dbed2..e31e9cf, review -> claude-opus (clone .zenwave/work/review-S0)
+- 2026-11-30 S1 base: e31e9cf
+- 2026-11-30 T-09 -> claude-sonnet (clone .zenwave/work/T-09)
+- 2026-11-30 S0 review PASS (claude-opus): suite 38 tests, 8 failing all baseline-owned by later tasks. Findings: SHOULD FIX T-08 test hard-codes binding names -> accepted, T-30 (S1). SHOULD FIX test-only clock() accessors -> accepted, T-31 (S1). NOTE merge commits lack AI- trailers -> accepted, merges carry them from T-09 on. NOTE board T-08 [/] at e31e9cf -> no action (board commit came after the merge). NOTEs consumer stub until T-15, specific.avro.reader name, in-memory twins untested, clock unused -> covered by T-15, T-17, T-09.
+- 2026-11-30 T-09 merged (claude-sonnet): InventoryServiceTest 6/6, IT reserve 201/400 green rechecked; only T-10 tests fail. RED by baseline run (testReserveStock_201 $.outcome null in review-S0). Insufficient stock throws for now (T-12).
+- 2026-11-30 T-31 -> grok grok-4.7 (clone .zenwave/work/T-31)
+- 2026-11-30 T-31 merged (grok grok-4.7): unit 10/10 rechecked
+- 2026-11-30 T-10 -> claude-sonnet (clone .zenwave/work/T-10)
+- 2026-11-30 T-10 merged (claude-sonnet): unit 9/9, IT 4/4 rechecked; RED seen by worker; EventsMapper no unmapped warnings
+- 2026-11-30 T-30 -> grok grok-4.7 (clone .zenwave/work/T-30)
+- 2026-11-30 T-30 merged (grok grok-4.7): IT green rechecked, RED shown
+- 2026-11-30 T-11 -> claude-sonnet (clone .zenwave/work/T-11)
+- 2026-11-30 T-11 merged (claude-sonnet): PlaceOrderFlowCompletedIT 1/1 + InventoryApiIntegrationTest 4/4 rechecked; first Confluent round trip OK. Found: generated producer NPE on null headers -> fixed for confirm; note added to T-14, T-27, T-28. Board test name -> PlaceOrderFlowCompletedIT
+- 2026-11-30 S1 complete: range e31e9cf..a62fcf5, review -> claude-opus (clone .zenwave/work/review-S1)
+- 2026-11-30 S2 base: a62fcf5
+- 2026-11-30 T-12 -> claude-sonnet (clone .zenwave/work/T-12)
+- 2026-11-30 S1 review PASS (claude-opus): suite 41 tests, 5 failing all owned by T-26..T-28; 337 s. S0 findings resolved. NOTEs: flow tests should be *IT, assert deltas, read Kafka URLs from env -> board notes on T-13, T-17, T-18, T-22, T-24. T-12/T-23 TODOs owned. Overlay suite duration stale (337 s) -> told the person.
+- 2026-11-30 T-12 merged (claude-sonnet): unit 10/10, IT 5/5 rechecked by orchestrator (worker IT runs clashed with S1 review on Docker ports). Lesson: no Docker IT task in parallel with a review full suite.
+- 2026-11-30 T-13 -> claude-sonnet (clone .zenwave/work/T-13)
+- 2026-11-30 T-13 merged (claude-sonnet): IT 1/1 rechecked; spotless:apply run by orchestrator (format only)
+- 2026-11-30 S2 complete: range a62fcf5..af9ed3f, review -> claude-opus (clone .zenwave/work/review-S2)
+- 2026-11-30 S3 base: bb47861
+- 2026-11-30 T-14 -> claude-sonnet (clone .zenwave/work/T-14), unit tests only while S2 review runs
+- 2026-11-30 T-14 merged (claude-sonnet): InventoryServiceTest 11/11 rechecked; RED seen; partial-RELEASED order throws (no model rule)
+- 2026-11-30 T-15 -> grok grok-4.7 (clone .zenwave/work/T-15), unit tests only while S2 review runs
+- 2026-11-30 S2 review PASS (claude-opus): suite 44 tests, 5 failing (T-26..T-28). SHOULD FIX T-13 no-event check blind (offset latest) -> accepted, T-32 in S3 (with S1 NOTE hard-coded Kafka URL in CompletedIT). NOTE short lines per sku summed -> no change, ADR 0002 sums per sku. NOTE no-event assert on UNAVAILABLE service test, FQN style, content-type in IT -> rejected as minor, not worth a task.
+- 2026-11-30 T-15 sent back to grok: ArchitectureTest fails (adapter -> core.application EventsMapper). Prompt T-15-2.md
+- 2026-11-30 T-15 merged (grok grok-4.7, 2nd attempt): consumer 1, InventoryServiceTest 11, ArchitectureTest 2 rechecked
+- 2026-11-30 T-16 -> grok grok-4.7 (clone .zenwave/work/T-16)
+- 2026-11-30 T-16 merged (grok grok-4.7): unit 17/17, StreamBindingsIntegrationTest 1/1 rechecked; destinations match payments asyncapi
+- 2026-11-30 T-29 -> claude-sonnet (clone .zenwave/work/T-29)
+- 2026-11-30 T-29 merged (claude-sonnet): IT 2/2 rechecked; outbox behaves per ADR 0003; consumer earliest
+- 2026-11-30 T-17 -> claude-sonnet (clone .zenwave/work/T-17)
+- 2026-11-30 T-17 merged (claude-sonnet): IT 1/1 rechecked after a foreign t-07-* compose stack freed the ports; first payments Avro consume OK. Worker ran docker rm -f on a stack it judged leftover: told the person; prompts now forbid removing containers a worker did not start
+- 2026-11-30 T-18 -> claude-sonnet (clone .zenwave/work/T-18)
+- 2026-11-30 T-18 merged (claude-sonnet): PlaceOrderFlowCancelledIT 4/4 rechecked (first recheck clashed with the worker run still tearing down)
+- 2026-11-30 T-32 -> grok grok-4.7 (clone .zenwave/work/T-32)
+- 2026-11-30 T-32 merged (grok grok-4.7): 2 ITs rechecked, RED shown
+- 2026-11-30 S3 complete: range bb47861..8bcad35, review -> claude-opus (clone .zenwave/work/review-S3)
+- 2026-11-30 S4 base: 3770d24
+- 2026-11-30 T-19 -> claude-opus (clone .zenwave/work/T-19), no Docker while S3 review runs
+- 2026-11-30 S3 review PASS (claude-opus): suite 57 tests, 5 failing (T-26..T-28). S2 fix (T-32) resolved. NOTEs: T-29 leaves RESERVED row -> note on T-22. x-error-topics (retry/DLQ) of asyncapi-client.yml not configured, no task -> raised to person, candidate for end-of-flow check. Mixed RELEASED order throws -> watch in S4/S5. Redelivery check is a window (T-17) and style nits -> no task.
+- 2026-11-30 T-19 merged (claude-opus): unit 20/20 + InventoryApiIntegrationTest 5/5 (context boots with client) rechecked; client in infrastructure.payments.client (ArchitectureTest), differs from docs/backlog/http-clients.md -> told person
+- 2026-11-30 T-20 -> claude-sonnet (clone .zenwave/work/T-20)
+- 2026-11-30 T-20 merged (claude-sonnet): InventoryServiceTest 13, ArchitectureTest 2, InventoryApiIntegrationTest 5 rechecked; no expiresAt guard in expireReservation (model has none; the timer T-21 selects past-deadline orders) -> asked person
+- 2026-11-30 T-21 -> claude-opus (clone .zenwave/work/T-21)
+- 2026-11-30 T-21 merged (claude-opus): unit 17, repo IT 7, API IT 5 rechecked; scheduler in core.application (ArchitectureTest); STARTED orders re-asked every tick (as modulith)
+- 2026-11-30 T-22 -> claude-sonnet (clone .zenwave/work/T-22)
+- 2026-11-30 T-22 merged (claude-sonnet): IT 1/1 rechecked
+- 2026-11-30 S4 complete: range 3770d24..c489d26, review -> claude-opus (no review worker free of the slice: opus did T-19 T-21, sonnet T-20 T-22)
+- 2026-11-30 S5 base: c489d26
+- 2026-11-30 T-23 -> claude-sonnet (clone .zenwave/work/T-23), unit only while S4 review runs
+- 2026-11-30 T-23 merged (claude-sonnet): unit 17 rechecked; mixed order (any line not RESERVED) answers NOT_HELD -> asked person
+- 2026-11-30 S6 base: 6324da7
+- 2026-11-30 T-26 -> claude-sonnet (clone .zenwave/work/T-26), unit only while S4 review runs; IT by orchestrator
+- 2026-11-30 T-26 merged (claude-sonnet): unit 4+1, arch 2, backoffice IT create_201 green (receive/adjust _201 fail: T-27/T-28)
+- 2026-11-30 Docker review for the person: fixed ports 5432/9092/8081/2181 shared with fulfillment-shipping and payments-processing AFK runs today; clashes at T-12, T-17, T-18, T-22 rechecks; all merges rechecked green on quiet Docker. T-07 stack = fulfillment T-07 recheck.
+- 2026-11-30 S4 review PASS (claude-opus, implemented T-19/T-21: said to person). Suite needed 3 runs (fulfillment T-12 stack took the ports). SHOULD FIX payments client no timeout -> T-33 (+ backlog doc); second Spring context from nested @TestConfiguration -> T-34; overlay says no other context's package needed -> told person. NOTEs: @Scheduled path untested, STARTED polled forever, release logic duplicated -> no task.
+- 2026-11-30 T-24 -> claude-sonnet (clone .zenwave/work/T-24)
+- 2026-11-30 T-24 merged (claude-sonnet): IT 1/1 rechecked on own stack (3rd try: 2 startup failures from other projects taking the ports)
+- 2026-11-30 T-34 -> claude-sonnet (clone .zenwave/work/T-34)
+- 2026-11-30 20:36 T-34 back from claude-sonnet: final green not verified (port races); orchestrator recheck running
+- 2026-11-30 20:51 T-34 merged (claude-sonnet; orchestrator recheck 2nd try: Cancelled 4/4, ReservationExpired 1/1, InventoryApi 5/5, one Spring context; 1st try port race)
+- 2026-11-30 20:51 T-33 -> claude-sonnet
+- 2026-11-30 21:00 T-33 merged (claude-sonnet; recheck PaymentsProcessingClientAdapterTest+ArchitectureTest green, spotless ok)
+- 2026-11-30 21:01 S5 done (c489d26..edf7453); review-S5 -> claude-opus
+- 2026-11-30 21:01 T-27 -> claude-sonnet (parallel with review-S5)
+- 2026-11-30 21:15 T-27 back from claude-sonnet: unit green, IT unconfirmed, RED skipped; 2 leftover mvn runs in clone (worker denied kill); orchestrator waits for them, then rechecks
+- 2026-11-30 21:37 review-S5 (claude-opus): FIX. No code blocker; ITs unverified (fulfillment T-15 stack retook ports 4x). Accepted: T-24 SHOULD FIX x2 + positive-signal NOTE + ReservationExpiredIT cleanup NOTE -> T-35; overlay SHOULD FIX -> T-36. Rejected: adapter timeout test assertThrows(Exception) (ServerSocket(0) binds all interfaces, refused connect unlikely; nit); @DefaultValue vs compact ctor (style, both agree); assertTrue(!x) / copied Kafka helpers (style, predates S5); schema registry localhost:8081 fallback (all ITs, fixed compose port; revisit if ports per project change).
+- 2026-11-30 21:37 T-36 -> grok grok-4.7
+- 2026-11-30 21:40 person: no docker lock; ports offset by HTTP port (8102 -> +2). T-37 added to S5 (T-35 now blocked by T-37), -> claude-sonnet
+- 2026-11-30 21:43 person: ports = default + 100·X (X = last digit of HTTP port; catalog +200: 5632/9292/8281/2381); T-37 worker told mid-run
+- 2026-11-30 21:45 ADR 0005 (docker ports +100·X) written by orchestrator at person's request, committed in integration
+- 2026-11-30 21:48 person: offset only for test ports; local dev keeps defaults. ADR 0005 + T-37 updated, worker told (compose ${VAR:-default}, initializer withEnv)
+- 2026-11-30 21:48 T-27 merged (claude-sonnet; recheck: unit+controller+ArchitectureTest green, spotless ok, IT testReceiveStock_201 green 3rd try after 2 port races; worker skipped RED: noted, test asserts every StockReceived field). T-28 waits for T-37 (new test ports)
+- 2026-11-30 22:02 T-36 merged (grok; docs only, facts checked vs pom/AsyncConfiguration/application.yml; spotless ok). Person's ADR 0005 edit (8104/8105) committed
+- 2026-11-30 22:35 T-37 merged (claude-sonnet; recheck 1st try on test ports: InventoryApi 5/5, StreamBindings 1/1, Completed 1/1, ArchitectureTest, spotless; overlay conflict with T-36 resolved by hand: T-36 duration + T-37 port line). From now on test ports 5632/9292/8281/2381
+- 2026-11-30 22:36 T-35 -> claude-sonnet (T-28 after it: both use our test stack)
+- 2026-11-30 22:59 T-35 merged (claude-sonnet; recheck LateAuthorizationIT 1/1, ReservationExpiredIT 1/1, 1st try on test ports; spotless ok)
+- 2026-11-30 23:00 review-S5 round 2 -> claude-opus at 9e463e0
+- 2026-11-30 23:10 review-S5 round 2 (claude-opus): PASS (473 s suite, only T-28 failures, one context, no port clash). Accepted SHOULD FIX T-37 (SCHEMA_REGISTRY_URL in application-test.yml) + overlay NOTE -> T-38 (S6). Rejected: StreamBindings assertion loosened (it now checks the exported URL is used; acceptable); T-35 finally cleans only the signal order (first order released by the timer path early, low risk); signal message key (documented).
+- 2026-11-30 23:10 T-28 -> claude-sonnet; S6 base: logged at T-26 start
+- 2026-11-30 23:11 T-38 -> grok grok-4.7 (no Docker; orchestrator runs its IT after T-28)
+- 2026-11-30 23:38 T-28 merged (claude-sonnet; RED seen; recheck unit+controller+Arch green, IT InventoryBackofficeApiIntegrationTest 6/6, spotless ok). T-38 merged (grok; StreamBindingsIT 1/1, spotless ok). S6 done at 70a3fcb
+- 2026-11-30 23:38 review-S6 -> claude-opus (6324da7..70a3fcb)
+- 2026-11-30 23:57 review-S6 (claude-opus): PASS (run 1 schema-registry wait timeout while another project's stack ran on +400 ports; rerun green 349 s, one context). Accepted SHOULD FIX x2 + unused mapper NOTE -> T-40. Model gap (receiveStock quantity <= 0, initialQuantity < 0) -> P-02 (open, for the person). Not acted on: HTTP 500 for ADR 0002 errors (as ADR 0002 says; contract has only 201/400), body sku ignored (path wins, by design), _201 ITs shallow / no Kafka check for backoffice events (backoffice outside the flow).
+- 2026-11-30 23:57 person: consumers need retry topics + DLQ (contract x-error-topics): SCS binder can't do non-blocking retry topics -> ADR 0006 Spring Kafka consumers; S7 T-39 (advanced -> claude-opus)
+- 2026-11-30 23:58 S7 base: 7b13531. T-39 -> claude-opus; T-40 -> grok grok-4.7
+- 2026-12-01 00:24 T-40 merged (grok; recheck InventoryBackofficeServiceTest+ArchitectureTest green, spotless ok). S6 review stays [x]: test-assertion and docs touch-ups only, covered by the S7 review's full suite
+- 2026-12-01 01:03 T-39 merged (claude-opus; recheck 1st try: RetryDlqIT 4/4, CancelledIT 4/4, LateAuthorizationIT 1/1, StreamBindingsIT 1/1, ArchitectureTest, spotless). review-S7 -> claude-sonnet (7b13531..08564bb)
+- 2026-12-01 01:20 review-S7 (claude-sonnet): PASS, full suite green first try (~11-12 min, 3.5 min compose container creation), one context. Accepted SHOULD FIX overlay (who creates retry/DLQ topics) + NOTE partitions (unconfirmed, verify) + NOTE duration -> T-41 (claude-sonnet). Not acted on: DLT logging listener NOTE (harmless).
+- 2026-12-01 01:21 T-41 -> claude-sonnet
+- 2026-12-01 01:25 T-41 merged (claude-sonnet; docs only; claim checked in spring-kafka-4.1.2-sources DeadLetterPublishingRecoverer.checkPartition:554-568). review-S7 [x]: round 1 was PASS, fix is docs only, so no 2nd full-suite review
+- 2026-12-01 05:07 exit check (claude-opus) stopped: Opus 5-hour limit, resets 02:10. Rerouted to claude-sonnet
+- 2026-12-01 05:07 Opus reset passed; exit check resumed on the same agent (claude-opus) instead of rerouting
+- 2026-12-01 05:08 exit check (claude-opus, reports/exit-check.md): all flow steps covered; MISSING 1 (reserveStock 400 tests) + unused mapper cleanup -> T-42 (S1) -> grok. Kept: unused generated EventsMapper.asStockReleased (generated-once mapper, harmless)
+- 2026-12-01 05:35 T-42 merged (grok; recheck InventoryApiIntegrationTest 7/7 after the field removal, InventoryServiceTest+Arch green, spotless). review-S1 round 2 -> claude-opus at ef70c7c (also the final full suite of afk/place-order-flow)
+- 2026-12-01 05:43 review-S1 round 2 (claude-opus): PASS. Final full suite on afk/place-order-flow @ef70c7c: 85/85 (44 unit, 41 IT), 358 s, one context. Notes only (not acted on). Flow complete except open P-02 (person).
+- 2026-12-01 P-02 closed: person chose C (accept for demo), recorded in ADR 0002. Board archived to docs/tasks/place-order-flow-baseline-5.md (952f317). Flow done.

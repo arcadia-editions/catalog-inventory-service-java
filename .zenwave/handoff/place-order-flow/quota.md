@@ -1,0 +1,2 @@
+- claude-opus: out (5-hour limit), resets 2026-12-01 02:10 Europe/Madrid. Route review/advanced to claude-sonnet until then.
+- claude-opus: reset passed (checked 05:07); available again.
