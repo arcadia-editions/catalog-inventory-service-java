@@ -73,6 +73,9 @@ the sibling clones above; no mapping needed. This service owns `catalog-inventor
 - Stack: Java 25, Spring Boot 4.1.2, Spring Cloud Stream (Kafka), MapStruct, ArchUnit, Maven (no wrapper: `mvn`).
 - Events leave through a transactional outbox (Spring Modulith JDBC registry, `event_publication` table, sent to
   Spring Cloud Stream after commit; ADR 0003): Kafka tests must wait for the event, the in-memory producer sees it at once.
+- Messaging: SCS producers, Spring Kafka consumers (ADR 0006): `adapters.events.PaymentsEventsKafkaListener` calls the
+  `I<Event>ConsumerService`s (generated SCS consumers unbound); retry topics `catalog_inventory.__.<address>.retry-5s`
+  / `retry-30s` / `retry-5m`, then `.dlq` (`config.KafkaConsumersConfiguration`, delays `arcadia.kafka.consumer-retry.*`).
 - Persistence: `jpa` (PostgreSQL; Testcontainers via docker-compose in tests).
 - Organization prefix and packages: `com.arcadiaeditions` (base package `com.arcadiaeditions.catalog.inventory`),
   `CleanHexagonalProjectLayout`: `core.domain`, `core.application`, `core.inbound`, `core.outbound`,

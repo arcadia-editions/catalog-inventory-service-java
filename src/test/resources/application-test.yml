@@ -13,3 +13,7 @@ SCHEMA_REGISTRY_URL: http://localhost:8281
 
 # ReservationExpired timer off: tests drive expireReservation themselves
 arcadia.timers.reservation-expired-event-v1.enabled: false
+
+# payments consumers retry topics (ADR 0006): short delays, topics created by Spring Kafka
+arcadia.kafka.consumer-retry.delays: 200ms,300ms,400ms
+arcadia.kafka.consumer-retry.auto-create-topics: true
