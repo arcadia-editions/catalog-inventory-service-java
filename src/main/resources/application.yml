@@ -42,23 +42,61 @@ spring:
         useServerPrepStmts: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    # Confluent wire format (ADR 0004): KafkaAvroSerializer/Deserializer, default TopicNameStrategy (<topic>-value)
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+      specific.avro.reader: true
+    # message keys are String; the generated producers send no key
     producer:
-      key-serializer: org.apache.kafka.common.serialization.LongSerializer
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+    # consumers are Spring Kafka @KafkaListener (ADR 0006): group = x-groupId catalog_inventory;
+    # ErrorHandlingDeserializer turns a bad record into a DeserializationException (straight to the DLQ)
     consumer:
-      key-deserializer: org.apache.kafka.common.serialization.LongDeserializer
+      group-id: catalog_inventory
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
   cloud:
+    # producers only (ADR 0006): the generated function consumers are not bound
     stream:
+      function.autodetect: false
       kafka.binder.enable-observation: true
-      function:
-        definition: on-customer-event;
+      # payloads go through the Kafka (de)serializers above
       bindings:
-        on-customer-event-out:
-          destination: customer.events
+        # published (asyncapi.yml). Outbox producers set spring.cloud.stream.sendto.destination to these names (ADR 0003).
+        on-stock-released-out:
+          destination: catalog-inventory.stock-released.event.avro.v1
+          producer.use-native-encoding: true
+        on-stock-reservation-confirmed-out:
+          destination: catalog-inventory.stock-reservation-confirmed.event.avro.v1
+          producer.use-native-encoding: true
+        on-stock-received-out:
+          destination: catalog-inventory.stock-received.event.avro.v1
+          producer.use-native-encoding: true
+        on-stock-adjusted-out:
+          destination: catalog-inventory.stock-adjusted.event.avro.v1
+          producer.use-native-encoding: true
 
-# synchronous calls to other services: see docs/backlog/http-clients.md
 arcadia:
+  # payments consumers: non-blocking retry topics <group>.__.<address>.retry-5s/-30s/-5m, then .dlq (ADR 0006)
+  kafka:
+    consumer-retry:
+      delays: 5s,30s,5m
+      # production topics come from the contract's silver / compliance configurations
+      auto-create-topics: false
+  # in-process timers (ZDL @timer, SchedulerApi), one per channel
+  timers:
+    reservation-expired-event-v1:
+      enabled: true
+      fixed-delay: PT30S
+  # synchronous calls to other services: see docs/backlog/http-clients.md
   clients:
     payments-processing:
       base-url: ${PAYMENTS_PROCESSING_URL:http://localhost:8103/api}
       username: ${PAYMENTS_PROCESSING_USERNAME:admin}
       password: ${PAYMENTS_PROCESSING_PASSWORD:password}
+      connect-timeout: ${PAYMENTS_PROCESSING_CONNECT_TIMEOUT:PT2S}
+      read-timeout: ${PAYMENTS_PROCESSING_READ_TIMEOUT:PT5S}

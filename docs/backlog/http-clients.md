@@ -1,6 +1,6 @@
 # HTTP clients for synchronous calls
 
-Manual task, not on the flow board (`docs/tasks.md`). Do it before implementing the flow steps that call Payments Processing.
+Record of the Payments Processing client (built by T-19 and T-33 of the flow board).
 
 ## Why
 
@@ -9,50 +9,32 @@ for the result:
 
 - `expireReservation` calls `getPaymentStatus` (`POST /payments/status`): `NoPaymentResult` or `PaymentStartedResult`.
 
-Today these calls are `TODO`s (or don't exist yet, before generation). The contract is
+The contract is
 [`payments-processing-api/openapi.yml`](https://github.com/arcadia-editions/payments-processing-api/blob/main/openapi.yml).
 
-**Blocked on the contract:** `payments-processing-api/openapi.yml` has `paths: {}` today, although its
-`domain-model.zdl` declares `@rest("/payments")` and `getPaymentStatus` with `@post("/status")`. Regenerate and
-publish that `openapi.yml` (`main`) first.
+**Done (T-19, T-33).** The contract is published (service-all 0.2.0); the client is built as described below.
 
-## What to do
+## What was built
 
-1. **Generate the client interfaces.** Add a second `openapi-generator-maven-plugin` execution to `pom.xml`
-   (id `generate-payments-processing-client`), next to the existing one:
-   - properties: `<payments-processing.openapi.inputSpec>https://raw.githubusercontent.com/arcadia-editions/payments-processing-api/refs/heads/main/openapi.yml</payments-processing.openapi.inputSpec>`,
-     `<paymentsProcessingClientPackage>${basePackage}.clients.payments</paymentsProcessingClientPackage>`;
-   - `generatorName` `spring`, `library` `spring-http-interface` (Spring `@HttpExchange` interfaces, no implementation);
-   - `apiPackage` `${paymentsProcessingClientPackage}`, `modelPackage` `${paymentsProcessingClientPackage}.dtos`, `modelNameSuffix` `DTO`;
-   - `generateSupportingFiles` `false`, `useTags` `true`, `openApiNullable` `false`, `documentationProvider` `none`,
-     `useJakartaEe` `true`, same `typeMappings` as the server execution;
-   - `operationIds` / `apisToGenerate` limited to what this service calls: `getPaymentStatus`.
+1. **Generated client interface.** A second `openapi-generator-maven-plugin` execution in `pom.xml`
+   (`generate-payments-processing-client`) reads `openapi.yml` from the released
+   `payments-processing:service-all:0.2.0` jar (plugin dependency, on the classpath), never `refs/heads/main`.
+   `spring-http-interface`, `FILTER=operationId:getPaymentStatus`, `modelNameSuffix` `DTO`, `generateSupportingFiles` `false`.
+   Package: `${basePackage}.infrastructure.payments.client` (inside `infrastructure`, because `ArchitectureTest` lets
+   infrastructure reach only itself, `core.outbound` and models; not `${basePackage}.clients.payments`). Generated into
+   `target/`: never edit.
 
-   Generated into `target/` like the rest: never edit.
+2. **`config.PaymentsProcessingClientConfiguration`** binds `arcadia.clients.payments-processing.*` and builds a
+   `RestClient` (basic auth, `JdkClientHttpRequestFactory`) with a **connect timeout (default 2 s) and a read timeout
+   (default 5 s)**. A hanging payments service makes `getPaymentStatus` throw, so the next timer tick retries (grill G-19)
+   instead of blocking the scheduler thread with a transaction open.
 
-2. **Build the client from the interfaces.** One `@Configuration` in `config` (e.g. `PaymentsProcessingClientConfiguration`)
-   that binds `arcadia.clients.payments-processing.*` (already in `application.yml`) and exposes the generated interface as a
-   bean:
+3. **Adapter.** `infrastructure.payments.PaymentsProcessingClientAdapter` implements the outbound port
+   `core.outbound.payments.PaymentsProcessingClient` over the generated interface and maps `NoPaymentResult` /
+   `PaymentStartedResult` by hand (no MapStruct). Other HTTP errors and timeouts are technical failures (exception).
 
-   ```java
-   RestClient restClient = RestClient.builder()
-       .baseUrl(props.baseUrl())                      // ${PAYMENTS_PROCESSING_URL:http://localhost:8103/api}
-       .requestInterceptor(new BasicAuthenticationInterceptor(props.username(), props.password()))
-       .build();
-   HttpServiceProxyFactory factory = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient)).build();
-   return factory.createClient(PaymentsProcessingApi (the name depends on the tag).class);
-   ```
-
-   (Or Spring Boot 4 `@ImportHttpServices` + `spring.http.serviceclient.payments-processing.base-url`, if preferred; then move
-   the properties.)
-
-3. **Adapter for the outbound port.** The core calls Payments Processing through an outbound port in `core.outbound`
-   (the generated one, or one the board names). An adapter in `adapters` implements it with the generated interface
-   and maps DTOs with MapStruct. Map each response the flow names (`NoPaymentResult`, `PaymentStartedResult`) to the port's result; HTTP errors
-   other than those are technical failures.
-
-4. **Tests.** The adapter is tested against a stub of the contract (WireMock, or MockRestServiceServer). The core
-   tests keep using an in-memory fake of the port.
+4. **Tests.** `PaymentsProcessingClientAdapterTest` (MockRestServiceServer against the 0.2.0 contract, and a socket that
+   never answers for the timeouts). Core tests use the in-memory `PaymentsProcessingClientStub`.
 
 ## Runtime
 
@@ -60,5 +42,6 @@ publish that `openapi.yml` (`main`) first.
 |---|---|---|---|
 | `arcadia.clients.payments-processing.base-url` | `PAYMENTS_PROCESSING_URL` | `http://localhost:8103/api` | `http://payments-processing-service:8103/api` |
 | `arcadia.clients.payments-processing.username` / `password` | `PAYMENTS_PROCESSING_USERNAME` / `PAYMENTS_PROCESSING_PASSWORD` | `admin` / `password` | same |
+| `arcadia.clients.payments-processing.connect-timeout` / `read-timeout` | `PAYMENTS_PROCESSING_CONNECT_TIMEOUT` / `PAYMENTS_PROCESSING_READ_TIMEOUT` | `PT2S` / `PT5S` | same |
 
 Ports of every service: `arcadia-editions-microservices-compose/README.md`.

@@ -24,6 +24,9 @@ Backoffice and edge cases (T-25), all "throw, as generated", no special answers:
 - `adjustStock` that would take `availableQuantity` below 0: throws.
 - unknown sku (`receiveStock`, `adjustStock`): throws (not found).
 - `createInventoryPosition` with an existing sku: throws.
+- `receiveStock` with `quantity` <= 0 and `createInventoryPosition` with `initialQuantity` < 0 are accepted as they
+  are: the model sets no minimum, so a negative value can take `availableQuantity` below 0. Accepted for the demo
+  (P-02, option C, decided by the person 2026-12-01); the fix is `min(1)` / `min(0)` in the ZDL (P-02 option A).
 - `reserveStock` with an unknown sku: counts as `availableQuantity` 0, so the order is UNAVAILABLE (gate grill G-09).
 - `reserveStock` with the same sku on several lines: one reservation per line, availability checked against the sum
   of the lines of that sku (G-10).

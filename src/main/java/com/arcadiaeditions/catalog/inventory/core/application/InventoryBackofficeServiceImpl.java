@@ -25,41 +25,56 @@ public class InventoryBackofficeServiceImpl implements InventoryBackofficeServic
 
     private final Logger log = LoggerFactory.getLogger(getClass());
 
-    private final InventoryBackofficeServiceMapper inventoryBackofficeServiceMapper =
-            InventoryBackofficeServiceMapper.INSTANCE;
-
     private final InventoryPositionRepository inventoryPositionRepository;
 
     private final EventsMapper eventsMapper = EventsMapper.INSTANCE;
     private final InventoryBackofficeEventsProducer eventsProducer;
 
+    /** receivedAt, adjustedAt. */
+    private final Clock clock;
+
     /**
      * Constructor.
      */
     public InventoryBackofficeServiceImpl(
-            InventoryPositionRepository inventoryPositionRepository, InventoryBackofficeEventsProducer eventsProducer) {
+            InventoryPositionRepository inventoryPositionRepository,
+            InventoryBackofficeEventsProducer eventsProducer,
+            Clock clock) {
         this.inventoryPositionRepository = inventoryPositionRepository;
         this.eventsProducer = eventsProducer;
+        this.clock = clock;
     }
 
     public InventoryPosition createInventoryPosition(CreateInventoryPositionInput input) {
 
-        log.debug("[CRUD] Request to save InventoryPosition: {}", input);
-        var inventoryPosition = inventoryBackofficeServiceMapper.update(new InventoryPosition(), input);
-        inventoryPosition = inventoryPositionRepository.save(inventoryPosition);
-        // TODO: may need to reload the entity to fetch relationships 'mapped by id'
-        return inventoryPosition;
+        log.debug("Request createInventoryPosition: {}", input);
+        if (inventoryPositionRepository.findBySku(input.getSku()).isPresent()) {
+            // ADR 0002: a duplicate sku throws
+            throw new IllegalStateException("InventoryPosition already exists for sku " + input.getSku());
+        }
+        var inventoryPosition = new InventoryPosition();
+        inventoryPosition.setSku(input.getSku());
+        inventoryPosition.setAvailableQuantity(input.getInitialQuantity());
+        inventoryPosition.setReservedQuantity(0);
+        inventoryPosition.setSoldQuantity(0);
+        return inventoryPositionRepository.save(inventoryPosition);
     }
 
     public InventoryPosition receiveStock(ReceiveStockInput input) {
 
         log.debug("Request receiveStock: {}", input);
 
-        var inventoryPosition = inventoryBackofficeServiceMapper.update(new InventoryPosition(), input);
-        // TODO: implement this method
+        // ADR 0002: an unknown sku throws
+        var inventoryPosition = inventoryPositionRepository
+                .findBySku(input.getSku())
+                .orElseThrow(() -> new IllegalStateException("InventoryPosition not found for sku " + input.getSku()));
+        inventoryPosition.setAvailableQuantity(inventoryPosition.getAvailableQuantity() + input.getQuantity());
+        inventoryPosition = inventoryPositionRepository.save(inventoryPosition);
+        var receivedAt = clock.instant();
         // emit events
-        var stockReceived = eventsMapper.asStockReceived(inventoryPosition);
-        eventsProducer.onStockReceived(stockReceived);
+        var stockReceived = eventsMapper.asStockReceived(
+                inventoryPosition, input.getQuantity(), input.getReason(), input.getReference(), receivedAt);
+        eventsProducer.onStockReceived(stockReceived, new InventoryBackofficeEventsProducer.StockReceivedHeaders());
         return inventoryPosition;
     }
 
@@ -67,11 +82,23 @@ public class InventoryBackofficeServiceImpl implements InventoryBackofficeServic
 
         log.debug("Request adjustStock: {}", input);
 
-        var inventoryPosition = inventoryBackofficeServiceMapper.update(new InventoryPosition(), input);
-        // TODO: implement this method
+        // ADR 0002: an unknown sku throws
+        var inventoryPosition = inventoryPositionRepository
+                .findBySku(input.getSku())
+                .orElseThrow(() -> new IllegalStateException("InventoryPosition not found for sku " + input.getSku()));
+        var available = inventoryPosition.getAvailableQuantity() + input.getQuantityDelta();
+        if (available < 0) {
+            // ADR 0002: an adjustment below 0 throws
+            throw new IllegalStateException(
+                    "adjustStock would take availableQuantity below 0 for sku " + input.getSku());
+        }
+        inventoryPosition.setAvailableQuantity(available);
+        inventoryPosition = inventoryPositionRepository.save(inventoryPosition);
+        var adjustedAt = clock.instant();
         // emit events
-        var stockAdjusted = eventsMapper.asStockAdjusted(inventoryPosition);
-        eventsProducer.onStockAdjusted(stockAdjusted);
+        var stockAdjusted = eventsMapper.asStockAdjusted(
+                inventoryPosition, input.getQuantityDelta(), input.getReason(), input.getReference(), adjustedAt);
+        eventsProducer.onStockAdjusted(stockAdjusted, new InventoryBackofficeEventsProducer.StockAdjustedHeaders());
         return inventoryPosition;
     }
 }

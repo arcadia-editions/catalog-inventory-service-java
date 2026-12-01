@@ -63,6 +63,7 @@ public class InventoryBackofficeApiController implements InventoryBackofficeApi 
     public ResponseEntity<InventoryPositionDTO> receiveStock(String sku, ReceiveStockInputDTO reqBody) {
         log.debug("REST request to receiveStock: {}, {}", sku, reqBody);
         var input = mapper.asReceiveStockInput(reqBody);
+        input.setSku(sku); // the path sku identifies the position
         var inventoryPosition = inventoryBackofficeService.receiveStock(input);
         InventoryPositionDTO responseDTO = mapper.asInventoryPositionDTO(inventoryPosition);
         return ResponseEntity.status(201).body(responseDTO);
@@ -72,6 +73,7 @@ public class InventoryBackofficeApiController implements InventoryBackofficeApi 
     public ResponseEntity<InventoryPositionDTO> adjustStock(String sku, AdjustStockInputDTO reqBody) {
         log.debug("REST request to adjustStock: {}, {}", sku, reqBody);
         var input = mapper.asAdjustStockInput(reqBody);
+        input.setSku(sku); // the path sku identifies the position
         var inventoryPosition = inventoryBackofficeService.adjustStock(input);
         InventoryPositionDTO responseDTO = mapper.asInventoryPositionDTO(inventoryPosition);
         return ResponseEntity.status(201).body(responseDTO);

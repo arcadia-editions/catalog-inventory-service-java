@@ -30,24 +30,43 @@ public class InventoryBackofficeApiControllerTest {
 
     @Test
     public void createInventoryPositionTest() {
-        CreateInventoryPositionInputDTO reqBody = null;
+        var reqBody = new CreateInventoryPositionInputDTO();
+        reqBody.setSku("SKU-099");
+        reqBody.setInitialQuantity(25);
         var response = controller.createInventoryPosition(reqBody);
         Assertions.assertEquals(201, response.getStatusCode().value());
+        var body = response.getBody();
+        Assertions.assertNotNull(body);
+        Assertions.assertEquals("SKU-099", body.getSku());
+        Assertions.assertEquals(25, body.getAvailableQuantity());
+        Assertions.assertEquals(0, body.getReservedQuantity());
+        Assertions.assertEquals(0, body.getSoldQuantity());
     }
 
     @Test
     public void receiveStockTest() {
-        String sku = null;
-        ReceiveStockInputDTO reqBody = null;
-        var response = controller.receiveStock(sku, reqBody);
+        var reqBody = new ReceiveStockInputDTO();
+        reqBody.setSku("SKU-001");
+        reqBody.setQuantity(5);
+        reqBody.setReason("restock");
+        var response = controller.receiveStock("SKU-001", reqBody);
         Assertions.assertEquals(201, response.getStatusCode().value());
+        var body = response.getBody();
+        Assertions.assertNotNull(body);
+        Assertions.assertEquals("SKU-001", body.getSku());
+        Assertions.assertEquals(14, body.getAvailableQuantity());
     }
 
     @Test
     public void adjustStockTest() {
-        String sku = null;
-        AdjustStockInputDTO reqBody = null;
-        var response = controller.adjustStock(sku, reqBody);
+        var reqBody = new AdjustStockInputDTO();
+        reqBody.setQuantityDelta(-3);
+        reqBody.setReason(StockAdjustmentReasonDTO.DAMAGED);
+        var response = controller.adjustStock("SKU-001", reqBody);
         Assertions.assertEquals(201, response.getStatusCode().value());
+        var body = response.getBody();
+        Assertions.assertNotNull(body);
+        Assertions.assertEquals("SKU-001", body.getSku());
+        Assertions.assertEquals(6, body.getAvailableQuantity());
     }
 }

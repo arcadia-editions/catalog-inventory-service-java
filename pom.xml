@@ -33,10 +33,16 @@
 		<asyncapi.client.inputSpec>classpath:com/arcadiaeditions/catalog/inventory-management/catalog-inventory/asyncapi-client.yml</asyncapi.client.inputSpec>
 		<!-- generated AsyncAPI SDK lives outside the hexagon: asyncapi.provider (asyncapi.yml) and asyncapi.client (asyncapi-client.yml) -->
 		<asyncApiClientApiPackage>${basePackage}.asyncapi.client</asyncApiClientApiPackage>
+		<!-- payments-processing REST client (getPaymentStatus): released service-all package, never refs/heads/main -->
+		<payments-processing-api.version>0.2.0</payments-processing-api.version>
+		<payments-processing.openapi.inputSpec>com/arcadiaeditions/payments/payment-processing/payments-processing/openapi.yml</payments-processing.openapi.inputSpec>
+		<!-- inside the adapter package: the hexagon (ArchitectureTest) lets infrastructure reach only itself, core.outbound and models -->
+		<paymentsProcessingClientPackage>${basePackage}.infrastructure.payments.client</paymentsProcessingClientPackage>
 
 		<spring-boot.version>${project.parent.version}</spring-boot.version>
 		<spring-cloud.version>2025.1.4</spring-cloud.version>
 		<avro.version>1.11.1</avro.version>
+		<confluent.version>8.0.0</confluent.version>
 		<!-- transactional outbox (ADR 0003) -->
 		<spring-modulith.version>2.1.3</spring-modulith.version>
 		<spring-modulith-events-scs.version>1.3.1</spring-modulith-events-scs.version>
@@ -117,8 +123,9 @@
 			<artifactId>spring-cloud-starter-stream-kafka</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>org.springframework.cloud</groupId>
-			<artifactId>spring-cloud-stream-schema-registry-client</artifactId>
+			<groupId>io.confluent</groupId>
+			<artifactId>kafka-avro-serializer</artifactId>
+			<version>${confluent.version}</version>
 		</dependency>
 		<!-- transactional outbox (ADR 0003): Spring Modulith event publication registry (JDBC, same datasource)
 		     externalized to Spring Cloud Stream; Avro payloads stored with the Jackson 3 AvroMapper -->
@@ -215,6 +222,10 @@
 	</dependencies>
 
 	<repositories>
+		<repository>
+			<id>confluent</id>
+			<url>https://packages.confluent.io/maven/</url>
+		</repository>
 		<repository>
 			<id>github</id>
 			<url>https://maven.pkg.github.com/arcadia-editions/arcadia-editions-architecture</url>
@@ -356,6 +367,11 @@
 						<artifactId>service-all</artifactId>
 						<version>${catalog-inventory-api.version}</version>
 					</dependency>
+					<dependency>
+						<groupId>com.arcadiaeditions.payments.payment-processing.payments-processing</groupId>
+						<artifactId>service-all</artifactId>
+						<version>${payments-processing-api.version}</version>
+					</dependency>
 				</dependencies>
 				<executions>
 					<execution>
@@ -384,6 +400,37 @@
 								<interfaceOnly>true</interfaceOnly>
 								<skipDefaultInterface>true</skipDefaultInterface>
 								<delegatePattern>false</delegatePattern>
+								<sortParamsByRequiredFlag>false</sortParamsByRequiredFlag>
+							</configOptions>
+						</configuration>
+					</execution>
+					<execution>
+						<id>generate-payments-processing-client</id>
+						<goals>
+							<goal>generate</goal>
+						</goals>
+						<phase>generate-sources</phase>
+						<configuration>
+							<inputSpec>${payments-processing.openapi.inputSpec}</inputSpec>
+							<skipIfSpecIsUnchanged>true</skipIfSpecIsUnchanged>
+							<generatorName>spring</generatorName>
+							<library>spring-http-interface</library>
+							<apiPackage>${paymentsProcessingClientPackage}</apiPackage>
+							<modelPackage>${paymentsProcessingClientPackage}.dtos</modelPackage>
+							<modelNameSuffix>DTO</modelNameSuffix>
+							<addCompileSourceRoot>true</addCompileSourceRoot>
+							<generateSupportingFiles>false</generateSupportingFiles>
+							<!-- only what this service calls -->
+							<openapiNormalizer>FILTER=operationId:getPaymentStatus</openapiNormalizer>
+							<typeMappings>
+								<typeMapping>Double=java.math.BigDecimal</typeMapping>
+							</typeMappings>
+							<configOptions>
+								<useJakartaEe>true</useJakartaEe>
+								<documentationProvider>none</documentationProvider>
+								<openApiNullable>false</openApiNullable>
+								<useOptional>false</useOptional>
+								<useTags>true</useTags>
 								<sortParamsByRequiredFlag>false</sortParamsByRequiredFlag>
 							</configOptions>
 						</configuration>

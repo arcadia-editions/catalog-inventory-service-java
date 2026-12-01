@@ -31,9 +31,15 @@ The flow also references the other contexts' ZDLs: `../orders-checkout-api`, `..
 - artifact and version: `com.arcadiaeditions.catalog.inventory-management.catalog-inventory:service-all:0.2.1` (the
   `@import` of `zenwave-scripts.zw` and `pom.xml` `catalog-inventory-api.version` must match); plugin dependency of
   `zenwave-sdk-maven-plugin` and `openapi-generator-maven-plugin`. The consumed events (`PaymentDeclined`, `PaymentRetryExhausted`,
-  `PaymentVoided`, `PaymentVoidFailed`) have no named Avro types, so no other context's package is needed. Repository:
+  `PaymentVoided`, `PaymentVoidFailed`) have no named Avro types. Repository:
   `https://maven.pkg.github.com/arcadia-editions/arcadia-editions-architecture` (server id `github` in
   `~/.m2/settings.xml`). Folder inside the jar: `com/arcadiaeditions/catalog/inventory-management/catalog-inventory/`.
+- payments REST client (`getPaymentStatus`): `openapi-generator-maven-plugin` plugin dependency
+  `com.arcadiaeditions.payments.payment-processing.payments-processing:service-all:0.2.0`
+  (`pom.xml` `payments-processing-api.version`; same `github` repository). Execution
+  `generate-payments-processing-client` reads
+  `com/arcadiaeditions/payments/payment-processing/payments-processing/openapi.yml` from that jar. Generated package:
+  `infrastructure.payments.client` (see `docs/backlog/http-clients.md`).
 - regenerate: `ZW_FILE=zenwave-scripts.zw node ../api-product-workflows/scripts/zenwave/generate-from-zdl.mjs . .`
   (`jbang zw` does not read `.zw` files; the script turns the `@import` into `-d`). Never `--force`.
 - extract the models when their repository is not cloned:
@@ -67,11 +73,27 @@ the sibling clones above; no mapping needed. This service owns `catalog-inventor
 - Stack: Java 25, Spring Boot 4.1.2, Spring Cloud Stream (Kafka), MapStruct, ArchUnit, Maven (no wrapper: `mvn`).
 - Events leave through a transactional outbox (Spring Modulith JDBC registry, `event_publication` table, sent to
   Spring Cloud Stream after commit; ADR 0003): Kafka tests must wait for the event, the in-memory producer sees it at once.
+- Messaging: SCS producers, Spring Kafka consumers (ADR 0006): `adapters.events.PaymentsEventsKafkaListener` calls the
+  `I<Event>ConsumerService`s (generated SCS consumers unbound); retry topics `catalog_inventory.__.<address>.retry-5s`
+  / `retry-30s` / `retry-5m`, then `.dlq` (`config.KafkaConsumersConfiguration`, delays `arcadia.kafka.consumer-retry.*`).
+- Retry/DLQ topics (ADR 0006): in production the platform creates the 16 topics (4 source topics x retry-5s/30s/5m + dlq)
+  from the contract's `silver` / `compliance` configs before deploy (`arcadia.kafka.consumer-retry.auto-create-topics: false`); in
+  tests Spring Kafka creates them (`application-test.yml`, true, 1 partition). Partitions may be fewer than the source topic's:
+  `DeadLetterPublishingRecoverer.checkPartition` falls back to the producer's choice (by key) when the partition does not exist.
+  Schema subjects `<topic>-value` of these topics are auto-registered by KafkaAvroSerializer: register them if production forbids that.
 - Persistence: `jpa` (PostgreSQL; Testcontainers via docker-compose in tests).
 - Organization prefix and packages: `com.arcadiaeditions` (base package `com.arcadiaeditions.catalog.inventory`),
   `CleanHexagonalProjectLayout`: `core.domain`, `core.application`, `core.inbound`, `core.outbound`,
   `adapters.web`, `infrastructure` (JPA), `config`; generated AsyncAPI SDK outside the hexagon in
   `asyncapi.provider` (`asyncapi.yml`) and `asyncapi.client` (`asyncapi-client.yml`), Avro models in `events.avro`.
+- Timers live in `core.application`: `ReservationExpiredScheduler` (`@Scheduled`, channel `reservation-expired-event-v1`)
+  calls the inbound service and the outbound repository. `ArchitectureTest` lets Adapters reach `core.inbound` but not
+  `core.outbound`, and Infrastructure reach `core.outbound` but not `core.inbound`, so the next timer goes there too.
+  `@EnableScheduling` is `config.AsyncConfiguration` (`@Profile("!testdev & !testprod")`). Tests turn it off:
+  `application-test.yml` sets `arcadia.timers.reservation-expired-event-v1.enabled: false`.
+- Properties (`src/main/resources/application.yml`): `arcadia.timers.reservation-expired-event-v1.enabled` (true) and
+  `.fixed-delay` (`PT30S`); `arcadia.clients.payments-processing.base-url`, `.username`, `.password`,
+  `.connect-timeout` (`PT2S`), `.read-timeout` (`PT5S`). Timeouts and env vars: `docs/backlog/http-clients.md`.
 
 ## Commands
 
@@ -87,17 +109,18 @@ mkdir -p .zenwave/work && mvn -DskipTests clean compile 2>&1 | tee .zenwave/work
 # focused tests of a task (the implementer runs only these)
 mvn -q test -Dtest='<TestClass>'
 # full suite with integration tests and containers (once per slice review)
-# about 3.5 minutes (201 s, 2026-11-26 after service-all 0.2.1; 217 s with the transactional outbox; 155 s on 2026-11-25); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry
-# on fixed ports 5432, 9092, 8081, 2181: stop other compose stacks first; a leftover stack made a first run fail every IT).
+# about 11-12 min on 2026-12-01 (review-S7; 3.5 min of it creating the compose containers); was 349 s on 2026-11-30 (review-S6); was 473 s on 2026-11-30 (review-S5-2); was about 6 min (337 s+, 2026-11-30, with all flow ITs); was about 3.5 minutes (201 s, 2026-11-26 after service-all 0.2.1; 217 s with the transactional outbox; 155 s on 2026-11-25); needs Docker (Testcontainers starts the docker-compose PostgreSQL / Kafka / Schema Registry
+# on test host ports 5632, 9292, 8281, 2381 (default + 100 x last digit of the HTTP port, 8102 -> +200, ADR 0005; local dev `docker compose up` keeps the defaults 5432, 9092, 8081, 2181): stop a leftover stack of this service first; a leftover stack made a first run fail every IT).
 # Surefire failures stop the build before the integration tests: add -Dmaven.test.failure.ignore=true to see both.
-# known failing at the baseline (2026-11-25, unchanged 2026-11-26 with the outbox and after service-all 0.2.1), each fixed by a board task (docs/tasks.md tests:):
-#   InventoryApiControllerTest.confirmStockReservationTest, InventoryBackofficeApiControllerTest.receiveStockTest, .adjustStockTest:
-#     not implemented (confirm: no reservation loaded, NoSuchElement; receive/adjust: Avro event fields not set) -> T-10, T-27, T-28 (TestDataLoader fixed 2026-11-25: fixtures load, service tests pass)
-#   StockReservationRepositoryIntegrationTest.updateTest: asserts Instant.now() -> T-01 (timing-dependent: passed 2026-11-26 after 0.2.1)
-#   service-all 0.2.1 consumers (payment-declined/-retry-exhausted/-voided): adapters/events/Payment{Declined,RetryExhausted,Voided}ConsumerService are
-#     context-boot stubs (throw UnsupportedOperationException, like PaymentVoidFailedConsumerService) -> T-16; without them every Spring test fails to load the context
-#   InventoryApiIntegrationTest (4), InventoryBackofficeApiIntegrationTest (6): no datasource (@EnableDockerCompose commented out) -> T-01 (_400);
-#     _201 not implemented -> T-09, T-10, T-26, T-27, T-28
+# known failing at the baseline (2026-11-25, unchanged 2026-11-26 with the outbox and after service-all 0.2.1). Fixed since by the board (docs/tasks.md tests:). Receive stock fixed by T-27. Adjust stock fixed by T-28. Nothing known failing.
+#   InventoryApiControllerTest.confirmStockReservationTest: fixed by T-10 (was: no reservation loaded, NoSuchElement).
+#   InventoryBackofficeApiControllerTest.receiveStockTest: fixed by T-27. .adjustStockTest: fixed by T-28 (was: Avro event fields not set).
+#     (TestDataLoader fixed 2026-11-25: fixtures load).
+#   StockReservationRepositoryIntegrationTest.updateTest: asserted Instant.now() -> fixed by T-01 (passed 2026-11-26 after 0.2.1).
+#   service-all 0.2.1 consumers (payment-declined/-retry-exhausted/-voided): were context-boot stubs -> fixed by T-16
+#     (PaymentVoidFailed the same way, fixed by T-15). Without them every Spring test failed to load the context.
+#   InventoryApiIntegrationTest, InventoryBackofficeApiIntegrationTest: no datasource -> fixed by T-01 (_400).
+#     _201: reserve fixed by T-09, confirm by T-10, createInventoryPosition by T-26, receive by T-27, adjust by T-28.
 mvn -q verify -Dmaven.test.failure.ignore=true
 # lint the models
 bash .zenwave/bin/lint-zdl.sh --strict ../catalog-inventory-api/domain-model.zdl
