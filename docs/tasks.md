@@ -87,6 +87,12 @@ review: [x] claude-opus PASS 2026-11-30 (.zenwave/handoff/place-order-flow/repor
       tests: StreamBindingsIntegrationTest
       blocked by: T-08
 
+- [/] T-42 mechanical AFK reserveStock answers 400 for an empty items list and for a line quantity below 1 (test only: the generated request validation already enforces both); plus cleanup like T-40: remove the unused inventoryServiceMapper field of InventoryServiceImpl if nothing uses it
+      fixes: .zenwave/handoff/place-order-flow/reports/exit-check.md (MISSING 1, cleanup note)
+      model: ../catalog-inventory-api/domain-model.zdl:84-90, ../catalog-inventory-api/openapi.yml:174, ../catalog-inventory-api/openapi.yml:339
+      tests: InventoryApiIntegrationTest#testReserveStockEmptyItems_400, InventoryApiIntegrationTest#testReserveStockQuantityZero_400 (400, no StockReservation row, counters unchanged)
+      blocked by: T-09
+
 ## S2 stockGone
 path: StartOrderCheckout > startOrderCheckout > reserveStock[StockUnavailableResult] > StockUnavailable
       > sendStockUnavailableNotification > end stockGone
