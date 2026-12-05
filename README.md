@@ -45,11 +45,11 @@ Versions are managed in `pom.xml` (`<properties>` and the Spring Boot parent); t
 | Area | Technology | Version |
 |---|---|---|
 | Language | Java | 25 |
-| Framework | Spring Boot | 4.1.x |
-| | Spring Cloud (Stream) | 2025.1.x |
+| Framework | Spring Boot | 4.2.x |
+| | Spring Cloud (Stream) | 2026.0.x |
 | Persistence | Spring Data JPA + PostgreSQL, or Spring Data MongoDB | (Boot managed) |
 | Messaging | Spring Cloud Stream for Kafka + Schema Registry client (optional) | (Cloud managed) |
-| Modular monolith | Spring Modulith + transactional outbox (`spring-modulith-events-scs`) (optional) | 2.1.x |
+| Modular monolith | Spring Modulith + transactional outbox (`spring-modulith-events-scs`) (optional) | 2.2.x |
 | DDD / Architecture | jMolecules + ArchUnit (optional) | 2025.0.x |
 | Security | Spring Security | (Boot managed) |
 | API docs | springdoc-openapi (SwaggerUI) | 2.8.x |
